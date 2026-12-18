@@ -1,0 +1,224 @@
+{
+  "$schema": "https://composable-db-kit.dev/archetypes.schema.json",
+  "version": "0.1.0",
+  "description": "Seven composable database archetypes. Each is a recipe: which layers to fill, which crates to use, and when NOT to build it.",
+  "archetypes": [
+    {
+      "id": "embedded-analytics",
+      "one_liner": "SQL analytics inside your application, no server, no daemons.",
+      "when_to_choose": [
+        "You want SQL/DuckDB-like querying embedded in an existing app or CLI",
+        "Data lives in local files (Parquet/CSV/JSON) or a local cache",
+        "Single process, single user, low operational overhead"
+      ],
+      "when_not_to_choose": [
+        "Multiple concurrent writers or network clients",
+        "Data already lives in a shared object store and many tools must read it (use lakehouse-sql-node)",
+        "You need transactions on mutable data (adopt SQLite/DuckDB instead)"
+      ],
+      "layers": {
+        "sql_parser": ["sqlparser-rs"],
+        "query_engine": ["datafusion"],
+        "memory_format": ["arrow-rs"],
+        "storage_format": ["parquet-rs"],
+        "table_format": [],
+        "object_store": [],
+        "kv_storage": ["redb"],
+        "wire_protocol": [],
+        "distributed": []
+      },
+      "seams": [
+        "sqlparser-rs -> datafusion: parse custom SQL extensions before handing AST to the engine",
+        "datafusion -> TableProvider: register custom file formats or virtual tables",
+        "redb: session state, query history, small metadata — not data"
+      ],
+      "starter_difficulty": "low"
+    },
+    {
+      "id": "lakehouse-sql-node",
+      "one_liner": "A query node that speaks SQL over object storage with ACID table semantics.",
+      "when_to_choose": [
+        "Data gravity is in S3/GCS/Azure and should stay there (separate storage from compute)",
+        "You want ClickHouse/BigQuery-like analytics without building a storage engine",
+        "Other engines (Spark, Trino, DuckDB) must also read the same tables"
+      ],
+      "when_not_to_choose": [
+        "Sub-second interactive latency on small hot datasets (object-store round trips dominate)",
+        "High-rate single-row writes or OLTP (this is an analytics shape, not a system of record)",
+        "You have no table-format governance and writers collide"
+      ],
+      "layers": {
+        "sql_parser": ["sqlparser-rs"],
+        "query_engine": ["datafusion"],
+        "memory_format": ["arrow-rs"],
+        "storage_format": ["parquet-rs"],
+        "table_format": ["iceberg-rust", "delta-rs"],
+        "object_store": ["object_store"],
+        "kv_storage": ["redb"],
+        "wire_protocol": ["pgwire"],
+        "distributed": []
+      },
+      "seams": [
+        "object_store -> datafusion: every scan is a remote GET with predicate/projection pushdown",
+        "table_format: ACID commit protocol over the object store; your DB is stateless compute plus a catalog",
+        "pgwire: existing BI tools connect without a custom driver"
+      ],
+      "starter_difficulty": "medium"
+    },
+    {
+      "id": "sql-federation-proxy",
+      "one_liner": "One SQL endpoint over many heterogeneous sources — the 'polyglot Postgres facade'.",
+      "when_to_choose": [
+        "Users want one SQL interface over Postgres + Parquet files + an API + a lake",
+        "No data should be moved; queries are pushed down to source systems",
+        "Governance layer: auth, auditing, query rewriting in one place"
+      ],
+      "when_not_to_choose": [
+        "Heavy analytics that will crush a transactional source you federate over",
+        "You need consistent transactions across sources (impossible here — be honest about it)",
+        "Latency-sensitive joins across many remote sources"
+      ],
+      "layers": {
+        "sql_parser": ["sqlparser-rs", "pg_query"],
+        "query_engine": ["datafusion"],
+        "memory_format": ["arrow-rs"],
+        "storage_format": [],
+        "table_format": [],
+        "object_store": ["object_store"],
+        "kv_storage": ["fjall"],
+        "wire_protocol": ["pgwire"],
+        "distributed": []
+      },
+      "seams": [
+        "datafusion TableProvider per source: implement scan() with pushdown, the optimizer does the rest",
+        "sqlparser-rs: rewrite/inspect AST for row-level security and audit before planning",
+        "pgwire: clients think it is Postgres"
+      ],
+      "starter_difficulty": "medium"
+    },
+    {
+      "id": "hybrid-streaming-db",
+      "one_liner": "Streaming ingest plus historical analytics in one SQL surface.",
+      "when_to_choose": [
+        "Data arrives as events/streams but must be queried together with historical Parquet",
+        "You can accept eventual consistency for recent data",
+        "DataFusion's streaming/replay capabilities plus object storage are enough"
+      ],
+      "when_not_to_choose": [
+        "Exactly-once semantics are a hard requirement (build on a real log like Kafka/Redpanda first)",
+        "You need millisecond upsert latency",
+        "The team has no streaming operations experience"
+      ],
+      "layers": {
+        "sql_parser": ["sqlparser-rs"],
+        "query_engine": ["datafusion"],
+        "memory_format": ["arrow-rs"],
+        "storage_format": ["parquet-rs"],
+        "table_format": ["delta-rs"],
+        "object_store": ["object_store"],
+        "kv_storage": ["fjall"],
+        "wire_protocol": ["arrow-flight"],
+        "distributed": []
+      },
+      "seams": [
+        "ingest path: stream -> micro-batches -> Parquet files committed via table format",
+        "query path: UNION of 'hot' in-memory Arrow batches and 'cold' object-store scans, one logical plan",
+        "arrow-flight: fast bulk export for downstream systems"
+      ],
+      "starter_difficulty": "high"
+    },
+    {
+      "id": "local-htap",
+      "one_liner": "Transactional KV plus analytical SQL in one embedded engine — the poor person's TiDB.",
+      "when_to_choose": [
+        "Point lookups and small writes AND ad-hoc analytics on the same data, single node",
+        "Embedded into an application, not a network service",
+        "You accept eventual/analytical staleness of a few seconds"
+      ],
+      "when_not_to_choose": [
+        "Network serving with many clients (adopt PostgreSQL)",
+        "Distributed requirements from day one (that is Cockroach/TiDB territory)",
+        "Strictly fresh analytics on every transaction"
+      ],
+      "layers": {
+        "sql_parser": ["sqlparser-rs"],
+        "query_engine": ["datafusion"],
+        "memory_format": ["arrow-rs"],
+        "storage_format": ["parquet-rs"],
+        "table_format": [],
+        "object_store": [],
+        "kv_storage": ["fjall", "redb"],
+        "wire_protocol": [],
+        "distributed": []
+      },
+      "seams": [
+        "KV engine is the system of record; analytical view is rebuilt/merged into Parquet periodically",
+        "datafusion TableProvider over the KV snapshot for fresh-enough SQL",
+        "sqlparser-rs: split statements into OLTP (KV path) vs OLAP (engine path)"
+      ],
+      "starter_difficulty": "high"
+    },
+    {
+      "id": "ai-vector-db",
+      "one_liner": "Vector search plus full SQL — embeddings and metadata in one engine.",
+      "when_to_choose": [
+        "RAG workloads: vector similarity + structured filters + joins, not pure ANN",
+        "You want SQL over embeddings instead of a dedicated vector API",
+        "Lance format covers your index needs without a custom storage engine"
+      ],
+      "when_not_to_choose": [
+        "Extreme-scale ANN (100M+ vectors, millisecond p99) — adopt Qdrant/Milvus/Vald",
+        "You need GPU index building (NVIDIA cuVS ecosystem) from day one",
+        "Pure metadata filtering with no vectors (that is just Postgres)"
+      ],
+      "layers": {
+        "sql_parser": ["sqlparser-rs"],
+        "query_engine": ["datafusion"],
+        "memory_format": ["arrow-rs"],
+        "storage_format": ["parquet-rs"],
+        "table_format": ["lance"],
+        "object_store": ["object_store"],
+        "kv_storage": ["redb"],
+        "wire_protocol": ["pgwire", "arrow-flight"],
+        "distributed": []
+      },
+      "seams": [
+        "lance: columnar storage + vector indexes + versioning, all on object_store",
+        "datafusion UDFs/TableProvider: expose vector_distance() as a first-class SQL function",
+        "pgwire: LangChain-style tools connect via standard Postgres drivers"
+      ],
+      "starter_difficulty": "medium"
+    },
+    {
+      "id": "distributed-analytics",
+      "one_liner": "Multi-node analytical execution over shared storage — build only when one node truly fails.",
+      "when_to_choose": [
+        "Working sets exceed one node's memory/disk and query latency SLAs are missed",
+        "You already run the lakehouse-sql-node shape and have measured the wall",
+        "Team can operate schedulers, shuffle traffic, and failure recovery"
+      ],
+      "when_not_to_choose": [
+        "Day one — always start single-node; distribution is a scaling step, not a starting point",
+        "Data fits in a few TB and queries are I/O-bound (bigger local NVMe wins)",
+        "You have not exhausted DataFusion's own parallelism (it is already multi-core vectorized)"
+      ],
+      "layers": {
+        "sql_parser": ["sqlparser-rs"],
+        "query_engine": ["datafusion"],
+        "memory_format": ["arrow-rs"],
+        "storage_format": ["parquet-rs"],
+        "table_format": ["iceberg-rust"],
+        "object_store": ["object_store"],
+        "kv_storage": [],
+        "wire_protocol": ["arrow-flight"],
+        "distributed": ["datafusion-ballista", "tonic"]
+      },
+      "seams": [
+        "ballista: scheduler + executors; queries ship as plans, not data",
+        "arrow-flight: inter-node shuffle and result transfer without serialization cost",
+        "table_format: the coordination point for concurrent multi-writer access"
+      ],
+      "starter_difficulty": "very high"
+    }
+  ]
+}

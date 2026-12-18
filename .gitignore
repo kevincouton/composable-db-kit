@@ -1,0 +1,17 @@
+# Rust
+/target/
+Cargo.lock
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store
+
+# Scaffolded example outputs
+/examples/*/
+!/examples/README.md
