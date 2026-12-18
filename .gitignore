@@ -15,3 +15,7 @@ __pycache__/
 # Scaffolded example outputs
 /examples/*/
 !/examples/README.md
+
+# Rust reference implementations (build outputs + generated data)
+**/target/
+implementations/*/data/

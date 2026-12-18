@@ -1,0 +1,116 @@
+{
+  "$schema": "https://composable-db-kit.dev/implementations.schema.json",
+  "version": "0.2.0",
+  "description": "Reference implementations and planned variations of the archetypes. Each entry maps to exactly one archetype and a taste/style/need combination.",
+  "implementations": [
+    {
+      "id": "lakehouse-sql-node",
+      "dir": "implementations/lakehouse-sql-node",
+      "archetype": "lakehouse-sql-node",
+      "status": "proven",
+      "language": "rust",
+      "taste": ["datafusion-46", "object-store-0.11", "clap-cli", "tracing", "criterion-benches", "network-free-tests"],
+      "description": "Stateless SQL query node over Parquet on S3-compatible storage. Seam chain proven on myserver over SeaweedFS: 6M rows written via object_store PUT and queried over s3://; clustering dividend 3.5x (see docs/PERF.md).",
+      "proof": "implementations/lakehouse-sql-node/docs/PERF.md"
+    },
+    {
+      "id": "embedded-analytics-minimal",
+      "dir": "implementations/embedded-analytics-minimal",
+      "archetype": "embedded-analytics",
+      "status": "planned",
+      "language": "rust",
+      "taste": ["library-only", "no-server", "minimal-deps"],
+      "description": "DuckDB-shaped SQL inside your app: SessionContext + register_parquet, ~100 lines, no CLI/wire protocol. For the 'just query my files' need."
+    },
+    {
+      "id": "cli-repl",
+      "dir": "implementations/cli-repl",
+      "archetype": "embedded-analytics",
+      "status": "planned",
+      "language": "rust",
+      "taste": ["rustyline", "interactive", "local-files"],
+      "description": "SQL REPL over local Parquet/CSV with rustyline history/completion; the human-facing taste of embedded-analytics."
+    },
+    {
+      "id": "pgwire-sql-endpoint",
+      "dir": "implementations/pgwire-sql-endpoint",
+      "archetype": "lakehouse-sql-node",
+      "status": "planned",
+      "language": "rust",
+      "taste": ["pgwire", "postgres-ecosystem", "bi-tools"],
+      "description": "lakehouse-sql-node + pgwire: psql, Metabase, DBeaver connect without a custom driver. Adds dialect-expectation handling (see docs/interfaces-and-connection-layers.md)."
+    },
+    {
+      "id": "flight-sql-endpoint",
+      "dir": "implementations/flight-sql-endpoint",
+      "archetype": "lakehouse-sql-node",
+      "status": "planned",
+      "language": "rust",
+      "taste": ["arrow-flight", "flight-sql", "adbc-jdbc-drivers", "bulk"],
+      "description": "Arrow Flight SQL endpoint: zero-copy bulk transfer with standard JDBC/ODBC/ADBC drivers on the client side. The machine-to-machine taste."
+    },
+    {
+      "id": "http-json-api",
+      "dir": "implementations/http-json-api",
+      "archetype": "lakehouse-sql-node",
+      "status": "planned",
+      "language": "rust",
+      "taste": ["axum", "json", "tower-limits", "openapi"],
+      "description": "POST /sql -> JSON rows with pagination and tower-based concurrency limits; the web-backend taste."
+    },
+    {
+      "id": "avro-over-http",
+      "dir": "implementations/avro-over-http",
+      "archetype": "lakehouse-sql-node",
+      "status": "planned",
+      "language": "rust",
+      "taste": ["axum", "avro", "schema-registry", "kafka-friendly"],
+      "description": "Query endpoint returning Avro binary (DataFusion avro feature; apache-avro crate); reads/writes Avro datasets as tables. For Kafka/schema-registry ecosystems."
+    },
+    {
+      "id": "federation-proxy",
+      "dir": "implementations/federation-proxy",
+      "archetype": "sql-federation-proxy",
+      "status": "planned",
+      "language": "rust",
+      "taste": ["pgwire", "table-providers", "sqlparser-rewriting", "rls-audit"],
+      "description": "One Postgres-compatible endpoint over Postgres + Parquet + HTTP APIs; AST rewriting for row-level security and audit before planning."
+    },
+    {
+      "id": "streaming-hybrid",
+      "dir": "implementations/streaming-hybrid",
+      "archetype": "hybrid-streaming-db",
+      "status": "planned",
+      "language": "rust",
+      "taste": ["memtable-hot", "parquet-cold", "flush-loop", "seconds-fresh"],
+      "description": "DolphinDB-style flush loop: hot Arrow batches queryable in memory, micro Parquet flushes to object storage, one SQL surface over UNION of both."
+    },
+    {
+      "id": "lakehouse-cached-node",
+      "dir": "implementations/lakehouse-cached-node",
+      "archetype": "lakehouse-sql-node",
+      "status": "planned",
+      "language": "rust",
+      "taste": ["read-through-cache", "nvme", "starrocks-lesson"],
+      "description": "lakehouse-sql-node + a read-through ObjectStore cache decorator on local NVMe; the measured answer to hot-dataset latency (StarRocks lesson)."
+    },
+    {
+      "id": "ai-vector-db",
+      "dir": "implementations/ai-vector-db",
+      "archetype": "ai-vector-db",
+      "status": "planned",
+      "language": "rust",
+      "taste": ["lance", "vector-distance-udf", "pgwire"],
+      "description": "Lance dataset + vector_distance() UDF exposed through DataFusion; pgwire for LangChain-style tooling."
+    },
+    {
+      "id": "local-htap-embedded",
+      "dir": "implementations/local-htap-embedded",
+      "archetype": "local-htap",
+      "status": "planned",
+      "language": "rust",
+      "taste": ["fjall", "kv-record", "parquet-mirror", "embedded"],
+      "description": "ClickHouse-EmbeddedRocksDB pattern: fjall KV as the mutable system of record beside Parquet analytical tables, one process."
+    }
+  ]
+}

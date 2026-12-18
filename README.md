@@ -8,6 +8,7 @@ on top of composable open-source Rust crates. It answers three questions in orde
 1. **Which problem am I actually solving?** → a 5-axis diagnostic (`docs/problem-discovery.md`)
 2. **What is the minimal set of building blocks?** → a catalog of 18 crates in 9 layers (`catalog/components.json`)
 3. **How do I start building today?** → 7 archetype blueprints + a Rust project generator (`cli/dbcompose.py`)
+4. **What does a finished one look like?** → runnable reference implementations per archetype × taste (`implementations/`)
 
 ## Why not just use DuckDB / ClickHouse / Postgres?
 
@@ -73,6 +74,21 @@ Each archetype ships with *when-to-choose* and *when-not-to-choose* guidance —
 including "adopt instead" verdicts. The diagnostic refuses to recommend building
 when the workload is OLTP-dominant.
 
+## Reference implementations (archetype × taste)
+
+Working code lives in [`implementations/`](implementations/README.md) — one proven build plus a
+planned matrix covering the taste/need combinations (pgwire vs Flight SQL vs HTTP+JSON vs
+Avro endpoints, cached vs plain, embedded vs server):
+
+- ✅ **`lakehouse-sql-node`** — proven on myserver: DataFusion 46 + object_store over
+  S3-compatible storage, 6M-row Parquet queried end-to-end, 3.5× clustering dividend measured
+  ([PERF.md](implementations/lakehouse-sql-node/docs/PERF.md)), criterion benches, OTel-ready tracing.
+- *(planned)* `pgwire-sql-endpoint` · `flight-sql-endpoint` · `http-json-api` · `avro-over-http` ·
+  `federation-proxy` · `streaming-hybrid` · `lakehouse-cached-node` · `ai-vector-db` ·
+  `local-htap-embedded` · `embedded-analytics-minimal` · `cli-repl`
+
+Interface and pooling guidance for all of them: [`docs/interfaces-and-connection-layers.md`](docs/interfaces-and-connection-layers.md).
+
 ## sqlparser (sqlparser-rs) vs pg_query — which parser?
 
 - **sqlparser-rs** (`sqlparser` crate, from the Apache DataFusion project): pure-Rust SQL AST
@@ -92,6 +108,8 @@ docs/problem-discovery.md                    ← 5-axis diagnostic framework + p
 docs/building-with-datafusion-and-sqlparser.md ← the 5 seams + incremental build strategy
 docs/object-storage-native.md                ← ClickHouse-on-S3 case study + how to replicate it
 docs/observability-and-topology.md           ← OTel instrumentation pattern + ScyllaDB/RocksDB/DolphinDB/StarRocks/PeerDB lessons
+docs/interfaces-and-connection-layers.md     ← API variants (pgwire, Flight SQL, HTTP+JSON/IPC/Avro) + pool & threading layers
+implementations/                             ← runnable reference implementations + variation manifest
 catalog/components.json                      ← 18 crates, 9 layers (machine-readable)
 blueprints/archetypes.json                   ← 7 archetypes (machine-readable)
 cli/dbcompose.py                             ← zero-dependency CLI: diagnose/catalog/blueprints/scaffold
@@ -115,7 +133,8 @@ query layer itself is the differentiation, or where data lives somewhere those t
 **How do I make my database S3-native?**
 Keep compute stateless, store Parquet files + a table format (Iceberg/Delta/Lance) manifest in S3,
 cache hot chunks on local NVMe, and commit via write-new-file semantics (S3 has no rename/append).
-See [`docs/object-storage-native.md`](docs/object-storage-native.md).
+See [`docs/object-storage-native.md`](docs/object-storage-native.md) — and the proven build in
+[`implementations/lakehouse-sql-node`](implementations/lakehouse-sql-node/README.md).
 
 **What does "sqlparser2" mean?**
 Informal name some communities use for the `sqlparser` crate (Apache sqlparser-rs). This repo uses

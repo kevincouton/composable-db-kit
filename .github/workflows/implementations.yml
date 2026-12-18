@@ -1,0 +1,34 @@
+name: implementations
+
+on:
+  push:
+    branches: [main]
+    paths: ["implementations/**", ".github/workflows/implementations.yml"]
+  pull_request:
+    paths: ["implementations/**"]
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  lakehouse-sql-node:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: implementations/lakehouse-sql-node
+      - name: fmt
+        working-directory: implementations/lakehouse-sql-node
+        run: cargo fmt --all -- --check
+      - name: clippy
+        working-directory: implementations/lakehouse-sql-node
+        run: cargo clippy --all-targets -- -D warnings
+      - name: test
+        working-directory: implementations/lakehouse-sql-node
+        run: cargo test
+        # integration test is network-free by design: no object store needed in CI.
+        # benches require an S3-compatible store and run outside CI (docs/PERF.md).
