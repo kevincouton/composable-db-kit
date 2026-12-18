@@ -91,6 +91,7 @@ README.md                                    ← you are here
 docs/problem-discovery.md                    ← 5-axis diagnostic framework + pitfalls
 docs/building-with-datafusion-and-sqlparser.md ← the 5 seams + incremental build strategy
 docs/object-storage-native.md                ← ClickHouse-on-S3 case study + how to replicate it
+docs/observability-and-topology.md           ← OTel instrumentation pattern + ScyllaDB/RocksDB/DolphinDB/StarRocks/PeerDB lessons
 catalog/components.json                      ← 18 crates, 9 layers (machine-readable)
 blueprints/archetypes.json                   ← 7 archetypes (machine-readable)
 cli/dbcompose.py                             ← zero-dependency CLI: diagnose/catalog/blueprints/scaffold

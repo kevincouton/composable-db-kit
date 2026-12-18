@@ -106,3 +106,49 @@ python cli/dbcompose.py diagnose \
 
 The wizard asks the five axes in order and refuses to recommend building when the
 adopt-first gate triggers.
+
+## The Four Design Prompts — constructive framing
+
+The same four hard questions that gate a build, restated as *focusing tools* rather than
+doubts. Each one narrows the design; none of them is a reason to stop.
+
+### 1. "What is the one workload where we win?"
+
+This is not a challenge — it is the **scope statement**. Every successful composable database
+won one workload first (DuckDB: interactive analytics on files; LanceDB: RAG with SQL filters;
+GlareDB: querying across sources). Naming the win workload tells you which archetype to
+scaffold and, just as usefully, which two archetypes to explicitly *not* build yet.
+A crisp answer here cuts scope by half; "everything" is the only wrong answer.
+
+### 2. "Pick your freshness horizon."
+
+Real-time and S3-native are not enemies — they sit on a dial, and the dial has named positions:
+
+| Freshness | Topology that delivers it |
+|---|---|
+| minutes–hours | batch files + scheduled compaction (simplest, cheapest) |
+| seconds | DolphinDB-style flush loop: hot Arrow batches in memory → micro Parquet flushes |
+| ~1 second | CDC (PeerDB/Debezium) into staging + compaction |
+
+S3's latency sets the floor for *cold* reads; a freshness horizon under a second is achieved
+in memory, never in the lake. Choosing the dial position early prevents the classic
+over-build (writing an OLTP engine to chase milliseconds you never needed).
+
+### 3. "Choose your coordination point."
+
+Single-writer is not a limitation — it is the **simplest correct system** (one manifest, no
+consensus, no locks) and the right default. Multi-writer has a ready-made, boring answer:
+an Iceberg/Delta REST catalog plus the table format's commit protocol. The question only
+decides *when* you adopt the catalog, not *whether the project survives* it.
+
+### 4. "Name the first operator."
+
+"Own infra, one box, me" is a legitimate, often *superior* deployment: no egress bills, no
+seat limits, k3s already running. The question is constructive because it sizes the
+operational envelope (systemd + Prometheus node_exporter beats a distributed control plane
+at this scale) and tells you when a stateless query pod is the right shape to hand to the
+cluster. You are not deciding whether you deserve to run a database; you are deciding
+which runbook to write first.
+
+> Reframe summary: the four questions are dials and scopes, not verdicts. The only
+> disqualifying answers are "everything", "undefined", and "someone else's problem".
