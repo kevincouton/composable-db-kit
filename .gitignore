@@ -19,3 +19,4 @@ __pycache__/
 # Rust reference implementations (build outputs + generated data)
 **/target/
 implementations/*/data/
+!implementations/*/Cargo.lock
