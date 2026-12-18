@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>composable-db-kit — decide first, then assemble your database</title>
+<meta name="description" content="Decision framework and scaffolding CLI for building your own database from Apache DataFusion, sqlparser-rs and 16 other composable Rust crates. Browse the 7 archetypes and the 18-crate catalog.">
+<style>
+  :root {
+    --bg: #0d1117; --panel: #161b22; --border: #2d333b; --text: #e6edf3;
+    --dim: #9da7b3; --accent: #d29922; --accent2: #58a6ff; --chip: #21262d;
+    --green: #3fb950; --red: #f85149;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+  a { color: var(--accent2); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  header { padding: 28px 20px 8px; max-width: 1100px; margin: 0 auto; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h1 code { color: var(--accent); }
+  .tagline { color: var(--dim); margin: 0 0 6px; max-width: 820px; }
+  .seams { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px;
+           color: var(--dim); background: var(--panel); border: 1px solid var(--border);
+           border-radius: 8px; padding: 10px 12px; margin: 14px 0 0; overflow-x: auto; white-space: nowrap; }
+  main { max-width: 1100px; margin: 0 auto; padding: 14px 20px 60px; }
+  h2 { font-size: 19px; margin: 30px 0 4px; }
+  .sub { color: var(--dim); font-size: 13.5px; margin: 0 0 14px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 12px; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+  .card h3 { margin: 0 0 4px; font-size: 15.5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .card h3 a { color: var(--text); }
+  .oneline { color: var(--dim); font-size: 13.5px; margin: 0 0 10px; }
+  .diff { font-size: 11px; border-radius: 4px; padding: 2px 7px; border: 1px solid var(--border);
+          color: var(--accent); float: right; }
+  ul.choose { margin: 6px 0; padding-left: 0; list-style: none; font-size: 13px; color: var(--dim); }
+  ul.choose li { margin: 3px 0 3px 2px; }
+  ul.choose li::before { content: "\2713  "; color: var(--green); }
+  ul.choose.not li::before { content: "\2717  "; color: var(--red); }
+  .lbl { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); margin: 8px 0 2px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+  .chip { font-size: 11.5px; border-radius: 999px; padding: 2px 9px; background: var(--chip);
+          border: 1px solid var(--border); color: var(--dim); }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;
+              background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+  #q { flex: 1 1 220px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+       color: var(--text); padding: 9px 12px; font-size: 15px; }
+  select { background: var(--bg); border: 1px solid var(--border); color: var(--text);
+           border-radius: 8px; padding: 9px 10px; font-size: 14px; }
+  .crate { display: flex; flex-direction: column; gap: 5px; }
+  .crate .head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .crate .head h3 { font-size: 15px; }
+  .badge { font-size: 11px; border-radius: 4px; padding: 1px 7px; border: 1px solid var(--border); }
+  .badge.mat-high { color: var(--green); }
+  .badge.mat-medium { color: var(--accent); }
+  .badge.lay { color: var(--accent2); }
+  .role { color: var(--dim); font-size: 13.5px; }
+  .notes { color: var(--dim); font-size: 12.5px; font-style: italic; }
+  #count { color: var(--dim); font-size: 13px; margin: 0 2px 10px; }
+  footer { max-width: 1100px; margin: 0 auto; padding: 0 20px 40px; color: var(--dim); font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1><code>composable-db-kit</code></h1>
+  <p class="tagline">Decide which database problem you are solving first — then assemble it from
+  Apache DataFusion, sqlparser-rs and friends instead of building it from scratch.
+  Archetypes and crate catalog generated from the repo's machine-readable source of truth.
+  <a href="https://github.com/kevincouton/composable-db-kit">GitHub →</a></p>
+  <div class="seams">SQL text → sqlparser-rs → DataFusion → TableProvider → object_store / KV → pgwire / arrow-flight</div>
+</header>
+<main>
+  <h2>The seven archetypes</h2>
+  <p class="sub">Each ships with when-to-choose and when-not-to-choose guidance — including honest "adopt instead" verdicts.</p>
+  <div class="grid" id="arch"></div>
+
+  <h2>Crate catalog</h2>
+  <p class="sub" id="catsub"></p>
+  <div class="controls">
+    <input id="q" type="search" placeholder="Search crates — e.g. &#8220;iceberg&#8221;, &#8220;vector&#8221;, &#8220;postgres&#8221;" autocomplete="off">
+    <select id="layer"><option value="">All layers</option></select>
+  </div>
+  <div id="count"></div>
+  <div class="grid" id="crates"></div>
+</main>
+<footer>
+  Generated from <code>catalog/components.json</code> + <code>blueprints/archetypes.json</code>
+  by <code>tools/generate_site.py</code>. <span id="gen"></span> · MIT.
+</footer>
+<script>
+function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+let D = null;
+fetch("data.json").then(r=>r.json()).then(d=>{
+  D = d;
+  document.getElementById("gen").textContent = "Last generated " + d.generated + ".";
+  document.getElementById("catsub").textContent =
+    d.components.length + " crates in " + Object.keys(d.layers).length + " layers — every seam is a trait boundary.";
+  const sel = document.getElementById("layer");
+  Object.entries(d.layers).forEach(([id, desc]) => sel.add(new Option(id.replace(/_/g," "), id)));
+  renderArch();
+  renderCrates();
+});
+function renderArch(){
+  document.getElementById("arch").innerHTML = D.archetypes.map(a=>`
+    <div class="card">
+      <span class="diff">${esc(a.starter_difficulty || "")}</span>
+      <h3>${esc(a.id)}</h3>
+      <p class="oneline">${esc(a.one_liner)}</p>
+      <div class="lbl">When to choose</div>
+      <ul class="choose">${a.when_to_choose.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
+      <div class="lbl">When not to choose</div>
+      <ul class="choose not">${a.when_not_to_choose.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
+      <div class="chips">${Object.keys(a.layers||{}).map(l=>`<span class="chip">${esc(l.replace(/_/g," "))}</span>`).join("")}</div>
+    </div>`).join("");
+}
+const state = {q:"", layer:""};
+document.getElementById("q").oninput = e=>{state.q=e.target.value.toLowerCase();renderCrates();};
+document.getElementById("layer").onchange = e=>{state.layer=e.target.value;renderCrates();};
+function renderCrates(){
+  const hits = D.components.filter(c=>{
+    if(state.layer && c.layer!==state.layer) return false;
+    if(state.q && !(c.crate+" "+c.role+" "+(c.notes||"")+" "+c.id).toLowerCase().includes(state.q)) return false;
+    return true;
+  });
+  document.getElementById("count").textContent = hits.length + " of " + D.components.length + " crates";
+  document.getElementById("crates").innerHTML = hits.map(c=>`
+    <div class="card crate">
+      <div class="head">
+        <h3><a href="${c.repo}" target="_blank" rel="noopener">${esc(c.crate)}</a></h3>
+        <span class="badge lay">${esc(c.layer.replace(/_/g," "))}</span>
+        <span class="badge mat-${esc(c.maturity)}">${esc(c.maturity)}</span>
+        <span class="badge">${esc(c.license)}</span>
+      </div>
+      <div class="role">${esc(c.role)}</div>
+      ${c.notes ? `<div class="notes">${esc(c.notes)}</div>` : ""}
+      ${c.pairs_with && c.pairs_with.length ? `<div class="chips">${c.pairs_with.map(p=>`<span class="chip">pairs: ${esc(p)}</span>`).join("")}</div>` : ""}
+    </div>`).join("");
+}
+</script>
+</body>
+</html>
