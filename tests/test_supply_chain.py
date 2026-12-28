@@ -51,9 +51,13 @@ class SupplyChainConfigTests(unittest.TestCase):
         script = ROOT / "scripts" / "deny-gate.sh"
         self.assertTrue(script.is_file())
         self.assertTrue(script.stat().st_mode & 0o111, "deny-gate.sh not executable")
-        ci = (ROOT / ".github" / "workflows" / "implementations.yml").read_text()
+        ci = (ROOT / ".github" / "workflows" / "supply-chain.yml").read_text()
         self.assertIn("bash scripts/deny-gate.sh", ci)
         self.assertIn("implementations/deny.toml", ci)
+        # `deny` is a required check in ruleset protect-main, so its PR trigger
+        # must never have a `paths:` filter that would skip it on docs/CLI PRs.
+        pr_block = ci.split("pull_request:", 1)[1].split("  push:", 1)[0]
+        self.assertNotIn("paths:", pr_block)
 
 
 if __name__ == "__main__":

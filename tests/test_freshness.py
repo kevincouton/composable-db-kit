@@ -29,7 +29,8 @@ tempfile = "3"
     def test_sparse_index_paths(self):
         self.assertEqual(cf.sparse_index_path("a"), "1/a")
         self.assertEqual(cf.sparse_index_path("pq"), "2/pq")
-        self.assertEqual(cf.sparse_index_path("redb"), "3/r/redb")
+        self.assertEqual(cf.sparse_index_path("sql"), "3/s/sql")
+        self.assertEqual(cf.sparse_index_path("redb"), "re/db/redb")
         self.assertEqual(cf.sparse_index_path("DataFusion"), "da/ta/datafusion")
 
     def test_classify_semver_levels(self):
