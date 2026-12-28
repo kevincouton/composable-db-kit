@@ -1,0 +1,33 @@
+# Dependabot policy for composable-db-kit:
+# - Scheduled version updates are DISABLED (open-pull-requests-limit: 0). These reference
+#   crates deliberately pin DataFusion 46 / Arrow 54 and other major versions; bumping to
+#   latest on a schedule causes unresolvable API breakage (see AGENTS.md rule 1).
+# - Dependabot SECURITY updates stay enabled (open-pull-requests-limit never caps them):
+#   they aim for the minimum patched version rather than latest, and still run full CI.
+# - Group security fixes that span the shared stack to reduce PR noise.
+version: 2
+updates:
+  - package-ecosystem: "cargo"
+    directories:
+      - "/implementations/ai-vector-db"
+      - "/implementations/avro-over-http"
+      - "/implementations/cli-repl"
+      - "/implementations/embedded-analytics-minimal"
+      - "/implementations/federation-proxy"
+      - "/implementations/flight-sql-endpoint"
+      - "/implementations/http-json-api"
+      - "/implementations/lakehouse-cached-node"
+      - "/implementations/lakehouse-sql-node"
+      - "/implementations/local-htap-embedded"
+      - "/implementations/parquet-codec-lab"
+      - "/implementations/pgwire-sql-endpoint"
+      - "/implementations/storage-format-lab"
+      - "/implementations/streaming-hybrid"
+      - "/implementations/transport-protocol-lab"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 0
+    labels:
+      - "dependencies"
+    commit-message:
+      prefix: "chore(deps)"

@@ -56,6 +56,9 @@ bash scripts/deny-gate.sh --offline    # reuse cached RustSec DB, no network fet
 - Rust CI (`.github/workflows/implementations.yml`) pins `toolchain: "1.100.1"` to match `myserver`'s
   rustfmt/clippy output bit-for-bit, runs `fmt`, `clippy --all-targets -- -D warnings`, and `cargo test`
   in a 15-crate matrix (`CARGO_BUILD_JOBS: 4`, ~6 min wall time), plus a `deny` job pinned to `cargo-deny@0.19.9`.
+- Dependabot (`.github/dependabot.yml`): scheduled version-update PRs are **off** (`open-pull-requests-limit: 0`)
+  so DataFusion 46 / Arrow 54 pins are not churned. Security-fix PRs remain enabled; close non-security
+  bumps that cross the pinned stack and prefer minimum-version patches.
 - Python/site CI (`.github/workflows/kit-tests.yml`) runs on changes to `cli/`, `catalog/`, `blueprints/`,
   `tests/`, `tools/`, `implementations/manifest.json`, `docs/index.html`, or `scripts/deny-gate.sh`.
   If you edit `catalog/`, `blueprints/`, or `implementations/manifest.json`, run `python3 tools/generate_site.py`
