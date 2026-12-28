@@ -11,6 +11,7 @@ updates:
     directories:
       - "/implementations/ai-vector-db"
       - "/implementations/avro-over-http"
+      - "/implementations/ballista-distributed-sql"
       - "/implementations/cli-repl"
       - "/implementations/embedded-analytics-minimal"
       - "/implementations/federation-proxy"

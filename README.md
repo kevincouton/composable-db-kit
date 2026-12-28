@@ -86,18 +86,20 @@ when the workload is OLTP-dominant.
 
 ## Reference implementations (archetype × taste)
 
-Working code lives in [`implementations/`](implementations/README.md) — **15 of 15 proven** on myserver
+Working code lives in [`implementations/`](implementations/README.md) — **16 of 16 proven** on myserver
 (every proven impl passed fmt, clippy `-D warnings`, network-free tests, and a recorded live proof with
 measured numbers in its `docs/PERF.md`). Run `bash scripts/quality-gate.sh --all` to verify locally.
 
-**Original archetypes — all proven:** `lakehouse-sql-node` (S3 Parquet + object_store),
+**All 7 archetypes now have proven variants.** Original archetype representatives: `lakehouse-sql-node` (S3 Parquet + object_store),
 `pgwire-sql-endpoint` (psql simple query over pgwire), `flight-sql-endpoint` (Arrow Flight SQL),
 `http-json-api` (axum HTTP/JSON), `avro-over-http` (Avro binary over HTTP + AvroFormat tables),
 `federation-proxy` (multi-source SQL joins + AST-level row-level security over pgwire),
 `streaming-hybrid` (in-memory hot + Parquet cold with exact cross-seam queries),
 `lakehouse-cached-node` (read-through cache ObjectStore decorator over S3),
 `ai-vector-db` (vector top-k via DataFusion UDF; why lance didn't fit), `local-htap-embedded`
-(fjall KV OLTP + Parquet OLAP mirror), `embedded-analytics-minimal`, and `cli-repl` (rustyline SQL shell).
+(fjall KV OLTP + Parquet OLAP mirror), `embedded-analytics-minimal`, `cli-repl` (rustyline SQL shell),
+and `ballista-distributed-sql` (`distributed-analytics`: real multi-process Ballista scheduler + executors
+with exact-match verification against local DataFusion).
 
 **Storage, compression & transport laboratories:**
 - `parquet-codec-lab` — Parquet compression codecs (uncompressed / snappy / lz4 / zstd-1 / zstd-9): size, write cost, query latency.
@@ -105,7 +107,6 @@ measured numbers in its `docs/PERF.md`). Run `bash scripts/quality-gate.sh --all
 - `transport-protocol-lab` — HTTP/1.1 vs HTTP/2 multiplexing vs HTTP/3 over QUIC (handshake, resumption, latency, throughput).
 
 Interface and pooling guidance: [`docs/interfaces-and-connection-layers.md`](docs/interfaces-and-connection-layers.md).
-Supply-chain gate: `bash scripts/deny-gate.sh` ([`implementations/deny.toml`](implementations/deny.toml)) ·
 Quality rules: [`implementations/QUALITY.md`](implementations/QUALITY.md) · Builder playbook:
 [`implementations/builder-playbook.md`](implementations/builder-playbook.md) · Retrospective:
 [`docs/lessons-learned-from-the-build.md`](docs/lessons-learned-from-the-build.md).
@@ -131,10 +132,7 @@ docs/object-storage-native.md                ← ClickHouse-on-S3 case study + h
 docs/observability-and-topology.md           ← OTel instrumentation pattern + ScyllaDB/RocksDB/DolphinDB/StarRocks/PeerDB lessons
 docs/interfaces-and-connection-layers.md     ← API variants (pgwire, Flight SQL, HTTP+JSON/IPC/Avro) + pool & threading layers
 docs/lessons-learned-from-the-build.md        ← retrospective: DataFusion 46 gotchas, swarm process & version matrix
-implementations/QUALITY.md                   ← 15 hard rules + quality gates
-scripts/quality-gate.sh / merge_manifest.py / render_matrix.py ← gate & manifest tooling
-docs/lessons-learned-from-the-build.md        ← retrospective: DataFusion 46 gotchas, swarm process & version matrix
-implementations/QUALITY.md                   ← 15 hard rules + quality gates
+implementations/QUALITY.md                   ← quality rules and gates
 scripts/quality-gate.sh / merge_manifest.py / render_matrix.py ← gate & manifest tooling
 implementations/                             ← runnable reference implementations + variation manifest
 catalog/components.json                      ← 18 crates, 9 layers (machine-readable)

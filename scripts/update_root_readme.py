@@ -1,8 +1,10 @@
+#!/usr/bin/env python3
+"""Regenerate README.md's implementation section and tree links from manifest.json (idempotent)."""
 import json
 from pathlib import Path
 
-ROOT = Path("/root/composable-db-kit")
-m = json.loads((ROOT / "implementations/manifest.json").read_text())
+ROOT = Path(__file__).resolve().parent.parent
+m = json.loads((ROOT / "implementations/manifest.json").read_text(encoding="utf-8"))
 proven = [i for i in m["implementations"] if i["status"] == "proven"]
 total = len(m["implementations"])
 
@@ -12,14 +14,16 @@ Working code lives in [`implementations/`](implementations/README.md) — **{len
 (every proven impl passed fmt, clippy `-D warnings`, network-free tests, and a recorded live proof with
 measured numbers in its `docs/PERF.md`). Run `bash scripts/quality-gate.sh --all` to verify locally.
 
-**Original archetypes — all proven:** `lakehouse-sql-node` (S3 Parquet + object_store),
+**All 7 archetypes now have proven variants.** Original archetype representatives: `lakehouse-sql-node` (S3 Parquet + object_store),
 `pgwire-sql-endpoint` (psql simple query over pgwire), `flight-sql-endpoint` (Arrow Flight SQL),
 `http-json-api` (axum HTTP/JSON), `avro-over-http` (Avro binary over HTTP + AvroFormat tables),
 `federation-proxy` (multi-source SQL joins + AST-level row-level security over pgwire),
 `streaming-hybrid` (in-memory hot + Parquet cold with exact cross-seam queries),
 `lakehouse-cached-node` (read-through cache ObjectStore decorator over S3),
 `ai-vector-db` (vector top-k via DataFusion UDF; why lance didn't fit), `local-htap-embedded`
-(fjall KV OLTP + Parquet OLAP mirror), `embedded-analytics-minimal`, and `cli-repl` (rustyline SQL shell).
+(fjall KV OLTP + Parquet OLAP mirror), `embedded-analytics-minimal`, `cli-repl` (rustyline SQL shell),
+and `ballista-distributed-sql` (`distributed-analytics`: real multi-process Ballista scheduler + executors
+with exact-match verification against local DataFusion).
 
 **Storage, compression & transport laboratories:**
 - `parquet-codec-lab` — Parquet compression codecs (uncompressed / snappy / lz4 / zstd-1 / zstd-9): size, write cost, query latency.
@@ -40,20 +44,24 @@ end = s.index("## sqlparser (sqlparser-rs) vs pg_query")
 s = s[:start] + block + s[end:]
 s = s.replace(
     "docs/interfaces-and-connection-layers.md     ← API variants (pgwire, Flight SQL, HTTP+JSON/IPC/Avro) + pool & threading layers\n",
-    "docs/interfaces-and-connection-layers.md     ← API variants (pgwire, Flight SQL, HTTP+JSON/IPC/Avro) + pool & threading layers\ndocs/lessons-learned-from-the-build.md        ← retrospective: DataFusion 46 gotchas, swarm process & version matrix\nimplementations/QUALITY.md                   ← 15 hard rules + quality gates\nscripts/quality-gate.sh / merge_manifest.py / render_matrix.py ← gate & manifest tooling\n",
+    "docs/interfaces-and-connection-layers.md     ← API variants (pgwire, Flight SQL, HTTP+JSON/IPC/Avro) + pool & threading layers\n"
+    "docs/lessons-learned-from-the-build.md        ← retrospective: DataFusion 46 gotchas, swarm process & version matrix\n"
+    "implementations/QUALITY.md                   ← quality rules and gates\n"
+    "scripts/quality-gate.sh / merge_manifest.py / render_matrix.py ← gate & manifest tooling\n",
 )
-s = s.replace(
-    "**What does \"sqlparser2\" mean?**",
-    "**Which Parquet compression codec or storage format should I use?**\n"
-    "Parquet+zstd shrinks files a lot (see `parquet-codec-lab` PERF.md); for layout, columnar formats\n"
-    "(Parquet, Arrow IPC) beat row formats (Avro OCF) on projected scans by orders of magnitude even when\n"
-    "Avro compresses slightly smaller (`storage-format-lab` PERF.md). Measure on your own rows.\n\n"
-    "**When should I serve SQL over HTTP/2 or HTTP/3 (QUIC) instead of HTTP/1.1 or pgwire?**\n"
-    "HTTP/1.1 keep-alive pools are fine for low-concurrency clients; HTTP/2 multiplexes many streams on one\n"
-    "connection; HTTP/3 over QUIC cuts cross-stream loss stalls and speeds up reconnects (0-RTT resumption).\n"
-    "For columnar payloads, serialization (Arrow IPC vs JSON) matters more than transport — numbers in\n"
-    "`implementations/transport-protocol-lab/docs/PERF.md`.\n\n"
-    "**What does \"sqlparser2\" mean?**"
-)
+seen_tree_paths = set()
+clean_lines = []
+for line in s.splitlines():
+    stripped = line.strip()
+    if " ← " in stripped or "  ← " in line or " ←" in line:
+        if "←" in line:
+            key = line.split("←", 1)[0].strip()
+            if key in seen_tree_paths:
+                continue
+            seen_tree_paths.add(key)
+            if key == "implementations/QUALITY.md":
+                line = "implementations/QUALITY.md                   ← quality rules and gates"
+    clean_lines.append(line)
+s = "\n".join(clean_lines) + "\n"
 p.write_text(s, encoding="utf-8")
-print("root README updated")
+print("root README updated (idempotent)")

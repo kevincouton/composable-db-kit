@@ -45,6 +45,13 @@ class ImplementationsManifestTests(unittest.TestCase):
         for impl in self.manifest["implementations"]:
             self.assertIn(impl["status"], ("planned", "scaffolded", "proven"))
 
+    def test_every_archetype_has_proven_implementation(self):
+        for arch in sorted(self.archetypes):
+            self.assertTrue(
+                any(i["archetype"] == arch and i["status"] == "proven" for i in self.manifest["implementations"]),
+                f"archetype {arch} has no proven implementation",
+            )
+
     def test_at_least_one_proven(self):
         self.assertTrue(
             any(i["status"] == "proven" for i in self.manifest["implementations"]),

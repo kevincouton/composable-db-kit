@@ -251,3 +251,20 @@ HTTP/3 over QUIC) mostly *confirmed* section 2 — and added four new lessons:
    `SdkTracerProvider`, `WithTonicConfig`). Prevention now encoded: `cargo check --all-targets
    --all-features` in CI + `quality-gate.sh`, OpenTelemetry security grouping in
    `dependabot.yml`, and `AGENTS.md` rule 8.
+
+## Addendum (2026-12-28): `distributed-analytics` / Ballista 46 reference variant
+
+Two non-obvious Ballista 46 behaviors surfaced while proving `ballista-distributed-sql` with a real
+multi-process cluster (1 scheduler + 2 executors over loopback):
+
+1. **Default scheduling policy is `PullStaged`, not push registration.** Code reading only
+   `executor_server::startup` looks for the `Executor registration succeed` log line — but that path
+   runs only when `TaskSchedulingPolicy::PushStaged` is selected. Under default `PullStaged`, executors
+   run `execution_loop::poll_loop` (`poll_work` RPCs) and never emit that line. Readiness checks must
+   use pull-mode signals (executor Flight server bound + a real remote query over the dataset).
+2. **Tokio's default 2 MiB worker stacks overflow on multi-column Ballista plans.** A trivial
+   `SELECT COUNT(*)` succeeded, then a 2-column `GROUP BY` aborted the scheduler process with
+   `thread 'tokio-rt-worker' has overflowed its stack` (surfacing client-side only as gRPC
+   `ConnectionReset`). Ballista's official `ballista-scheduler` binary explicitly builds its Tokio
+   runtime with `thread_stack_size(32 * 1024 * 1024)`; any embedded or custom-binary Ballista
+   deployment must do the same for both scheduler and test runtimes.

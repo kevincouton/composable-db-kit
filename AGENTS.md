@@ -83,5 +83,5 @@ bash scripts/deny-gate.sh --offline    # reuse cached RustSec DB, no network fet
 - Write directly on `myserver` (or sync immediately). Do not stage edits in a local workspace and
   overwrite newer server files later.
 - An implementation only counts as `proven` when `quality-gate.sh` passes and its measured live run is
-  recorded in `docs/PERF.md`. `distributed-analytics` intentionally has 0 proven variants — do not mark
+  recorded in `docs/PERF.md`. All 7 archetypes currently have at least one proven variant; never mark
   unmeasured code as proven.

@@ -832,6 +832,24 @@
    "proof": "implementations/transport-protocol-lab/docs/PERF.md",
    "code_url": "https://github.com/kevincouton/composable-db-kit/tree/main/implementations/transport-protocol-lab",
    "proof_url": "https://github.com/kevincouton/composable-db-kit/blob/main/implementations/transport-protocol-lab/docs/PERF.md"
+  },
+  {
+   "id": "ballista-distributed-sql",
+   "dir": "implementations/ballista-distributed-sql",
+   "archetype": "distributed-analytics",
+   "status": "proven",
+   "language": "rust",
+   "taste": [
+    "ballista",
+    "multi-process",
+    "arrow-flight",
+    "shuffle",
+    "exact-match-benchmark"
+   ],
+   "description": "Distributed analytics on Apache Ballista 46: real multi-process scheduler + executors (separate OS processes via start_server / start_executor_process), Arrow Flight shuffle, SessionContext::remote SQL over Parquet, and exact-match verification against local DataFusion.",
+   "proof": "implementations/ballista-distributed-sql/docs/PERF.md",
+   "code_url": "https://github.com/kevincouton/composable-db-kit/tree/main/implementations/ballista-distributed-sql",
+   "proof_url": "https://github.com/kevincouton/composable-db-kit/blob/main/implementations/ballista-distributed-sql/docs/PERF.md"
   }
  ]
 }
