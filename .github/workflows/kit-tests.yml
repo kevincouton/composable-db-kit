@@ -15,17 +15,6 @@ on:
       - "scripts/deny-gate.sh"
       - ".github/workflows/kit-tests.yml"
   pull_request:
-    paths:
-      - "cli/**"
-      - "catalog/**"
-      - "blueprints/**"
-      - "tests/**"
-      - "tools/**"
-      - "implementations/manifest.json"
-      - "docs/index.html"
-      - "llms.txt"
-      - "scripts/deny-gate.sh"
-      - ".github/workflows/kit-tests.yml"
 
 permissions:
   contents: read
