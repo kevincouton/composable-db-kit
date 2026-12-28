@@ -238,3 +238,16 @@ HTTP/3 over QUIC) mostly *confirmed* section 2 — and added four new lessons:
    blocks in `docs/index.html`. Also: the Pages site itself drifted for 10 days because nobody
    re-ran `tools/generate_site.py` after adding implementations — deriving the site from all
    three JSON sources fixes the root cause.
+6. **Dependabot security PRs split version-locked families, and default-feature CI hides it.** A
+   security alert on `opentelemetry_sdk <=0.32.0` produced a PR bumping only `opentelemetry_sdk`
+   to `0.32` while `opentelemetry`, `opentelemetry-otlp` stayed on `0.28` and
+   `tracing-opentelemetry` on `0.29` (which itself requires `opentelemetry_sdk ^0.28`). Because
+   all OpenTelemetry deps sit behind the optional `otel` feature, default `cargo test` and
+   `clippy` passed 16/16 checks — but `cargo check --features otel` failed with `PreSampledTracer`
+   type-mismatch errors and an extra `opentelemetry_sdk 0.28.0` still in `Cargo.lock` (so the
+   alert stayed open after merge). Fixed by aligning the whole family
+   (`opentelemetry* = 0.32`, `tracing-opentelemetry = 0.33`) across all four `otel` crates and
+   porting `observability.rs` to the 0.32 builder API (`SpanExporter::builder().with_tonic()`,
+   `SdkTracerProvider`, `WithTonicConfig`). Prevention now encoded: `cargo check --all-targets
+   --all-features` in CI + `quality-gate.sh`, OpenTelemetry security grouping in
+   `dependabot.yml`, and `AGENTS.md` rule 8.

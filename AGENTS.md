@@ -51,10 +51,17 @@ bash scripts/deny-gate.sh --offline    # reuse cached RustSec DB, no network fet
 7. **Network-free tests in CI.** Tests must bind loopback only. Live S3 / real Postgres tests are
    `#[ignore]`d and documented with exact run commands in each crate's `docs/PERF.md`.
 
+8. **Version-locked families must move together (OpenTelemetry).** Never bump only
+   `opentelemetry_sdk`: `opentelemetry`, `opentelemetry-otlp`, `opentelemetry_sdk` (0.32.x family)
+   and `tracing-opentelemetry` (0.33.x for opentelemetry 0.32) are coupled by traits. A partial
+   bump compiles on default features (because `otel` is optional!) and fails `--features otel`
+   with `PreSampledTracer` trait errors. After any otel bump, run
+   `cargo check --all-targets --features otel` (CI and `quality-gate.sh` now check `--all-features`).
+
 ## CI & toolchain conventions
 
 - Rust CI (`.github/workflows/implementations.yml`) pins `toolchain: "1.100.1"` to match `myserver`'s
-  rustfmt/clippy output bit-for-bit, runs `fmt`, `clippy --all-targets -- -D warnings`, and `cargo test`
+  rustfmt/clippy output bit-for-bit, runs `fmt`, `clippy --all-targets -- -D warnings`, `cargo check --all-targets --all-features`, and `cargo test`
   in a 15-crate matrix (`CARGO_BUILD_JOBS: 4`, ~6 min wall time), plus a `deny` job pinned to `cargo-deny@0.19.9`.
 - Dependabot (`.github/dependabot.yml`): scheduled version-update PRs are **off** (`open-pull-requests-limit: 0`)
   so DataFusion 46 / Arrow 54 pins are not churned. Security-fix PRs remain enabled; close non-security
