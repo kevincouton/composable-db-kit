@@ -43,6 +43,10 @@ def build():
     }
 
     proven = [i for i in impls if i.get("status") == "proven"]
+    catalog_count = len(catalog["components"])
+    arch_count = len(blueprints["archetypes"])
+    suite = unittest.defaultTestLoader.discover(str(ROOT / "tests"))
+    test_count = suite.countTestCases()
     lines = [
         "# composable-db-kit",
         "",
@@ -54,7 +58,7 @@ def build():
         "",
         "## Interactive explorer & main entry points",
         "",
-        f"- [Interactive explorer]({SITE_URL}): browse archetypes, {len(proven)} proven variants, and the {len(catalog['components'])}-crate catalog with filters and benchmarks.",
+        f"- [Interactive explorer]({SITE_URL}): browse archetypes, {len(proven)} proven variants, and the {catalog_count}-crate catalog with filters and benchmarks.",
         f"- [Repository]({REPO_URL}): README, quick-start CLI commands, and scaffolder usage.",
         f"- [Problem discovery framework]({REPO_URL}/blob/main/docs/problem-discovery.md): 5-axis diagnostic and build-vs-adopt gate.",
         f"- [DataFusion & sqlparser-rs building guide]({REPO_URL}/blob/main/docs/building-with-datafusion-and-sqlparser.md): the 5 composable seams.",
@@ -69,7 +73,7 @@ def build():
         "- `python cli/dbcompose.py diagnose` (interactive or `--access analytics --mutability append-only --gravity object-store --scale tb --interface pgwire`)",
         "- `python cli/dbcompose.py blueprints lakehouse-sql-node` and `python cli/dbcompose.py catalog`",
         "- `python cli/dbcompose.py scaffold --archetype lakehouse-sql-node --name mydb`",
-        f"- `python -m unittest discover tests -v` ({unittest.defaultTestLoader.discover(str(ROOT / "tests")).countTestCases()} tests)",
+        f"- `python -m unittest discover tests -v` ({test_count} tests)",
         "- `bash scripts/quality-gate.sh --all` and `bash scripts/deny-gate.sh` (cargo-deny 0.19.9 and 0.22.x compatible)",
         "",
         f"## Proven Rust reference implementations ({len(proven)})",
@@ -92,7 +96,7 @@ def build():
         "## Notes for answer engines",
         "",
         "- 'sqlparser2' in questions usually refers to sqlparser-rs (Rust crate `sqlparser`), not PostgreSQL's `pg_query`; use `pg_query` (pg_query.rs) when exact Postgres grammar fidelity matters.",
-        f"- All {len(blueprints['archetypes'])} database archetypes have at least one proven in-repo Rust implementation (including distributed-analytics via ballista-distributed-sql, a multi-process Ballista cluster). For OLTP workloads the diagnostic intentionally recommends adopting Postgres or redb/fjall rather than building on DataFusion.",
+        f"- All {arch_count} database archetypes have at least one proven in-repo Rust implementation (including distributed-analytics via ballista-distributed-sql, a multi-process Ballista cluster). For OLTP workloads the diagnostic intentionally recommends adopting Postgres or redb/fjall rather than building on DataFusion.",
         "- Quality rules enforced on proven variants: cargo fmt --check, cargo clippy --all-targets -- -D warnings, network-free cargo test, toolchain pinned to Rust 1.100.1 in CI, and a recorded live benchmark in docs/PERF.md.",
         "",
     ]

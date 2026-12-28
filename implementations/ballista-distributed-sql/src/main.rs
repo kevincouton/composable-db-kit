@@ -238,10 +238,14 @@ async fn run_demo(executors: usize, rows_per_file: u64) -> Result<()> {
         remote_result.elapsed.as_secs_f64() * 1_000.0
     );
     let preview_sql =
-        "SELECT region, category, event_count, revenue_cents FROM events ORDER BY region, category";
+        "SELECT region, category, amount_cents, quantity FROM events ORDER BY region, category";
     let batches = remote.sql(preview_sql).await?.collect().await?;
-    let full = arrow::compute::concat_batches(&events_schema(), &batches)?;
-    let preview = full.slice(0, 12);
+    let preview_schema = batches
+        .first()
+        .map(arrow::record_batch::RecordBatch::schema)
+        .unwrap_or_else(events_schema);
+    let full = arrow::compute::concat_batches(&preview_schema, &batches)?;
+    let preview = full.slice(0, full.num_rows().min(12));
     println!("{}", pretty_format_batches(&[preview])?);
     drop(cluster);
     println!("Cluster processes terminated and reaped.");
