@@ -3,9 +3,9 @@ name: implementations
 on:
   push:
     branches: [main]
-    paths: ["implementations/**", ".github/workflows/implementations.yml"]
+    paths: ["implementations/**", "scripts/deny-gate.sh", ".github/workflows/implementations.yml"]
   pull_request:
-    paths: ["implementations/**"]
+    paths: ["implementations/**", "scripts/deny-gate.sh", "implementations/deny.toml"]
 
 env:
   CARGO_TERM_COLOR: always
@@ -53,3 +53,13 @@ jobs:
         run: cargo test
         # Network-free by design: loopback tests bind 127.0.0.1 ephemeral ports only;
         # live S3 / psql tests are #[ignore]d and run locally (see PERF.md).
+
+  deny:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deny@0.19.9
+      - name: cargo-deny gate (advisories, licenses, sources, bans)
+        run: bash scripts/deny-gate.sh

@@ -162,3 +162,40 @@ The three final labs (`parquet-codec-lab`, `storage-format-lab`, `transport-prot
 6. **Measurement hygiene on shared hosts.** Concurrent release builds inflated write-time spreads (loadavg 8.77);
    recording min-max, medians of N>=5, load average, and untimed warmups into `docs/PERF.md` kept results honest
    and auditable rather than cherry-picked.
+
+
+## Supply-chain gate addendum: cargo-deny across all 15 crates (2026-12-28)
+
+Running `cargo-deny 0.19.9` for the first time across the 15 proven crates initially
+failed **all 15** — proof that clippy-clean code is not the same as supply-chain-clean:
+
+- **One permissive license gap:** `CC0-1.0` (`tiny-keccak` via `ahash` -> Arrow) and
+  `0BSD` (`varint-rs` via `fjall`), plus `CDLA-Permissive-2.0` (`webpki-root-certs` via
+  rustls/quinn). All three are permissive OSI/public-domain licenses and belong in the
+  explicit allowlist rather than being left implicit.
+- **Four unpatchable transitive advisories under DataFusion 46 pins** (kept denied by
+  default, narrowly ignored in `implementations/deny.toml` with documented mitigations
+  and exit conditions):
+  1. `thrift 0.17.0` (RUSTSEC-2026-0435 / CVE-2026-43868, unbounded `read_bytes` alloc)
+     — `parquet` pins `thrift = "0.17"`, patched only in `>=0.23.0`. Mitigation: used
+     solely for Parquet footer/header decoding, never a network Thrift listener.
+  2. `quick-xml 0.37.5` (RUSTSEC-2026-0194 / 0195, XML DoS) — `object_store 0.11.2`
+     pins `^0.37`, patched in `>=0.41.0`. Mitigation: parses only XML responses from
+     the operator-configured S3 endpoint, never attacker-supplied request XML.
+  3. `parquet 56.2.1` (RUSTSEC-2026-0595, bloom filters written unencrypted when
+     Parquet modular encryption is enabled) — 56.x line EOL (patched from >=57.3.3;
+     54.x unaffected). Mitigation: grep-verified zero Parquet encryption usage in
+     `implementations/*/src`.
+  4. `chrono 0.4.46` (RUSTSEC-2026-0543, unmaintained flag; all versions affected).
+     Kept `unmaintained = "workspace"` active so any *other* unmaintained direct
+     dependency fails; ignored only this ID (same precedent as `/root/ops`).
+- **Lockfiles were clean of fixable vulns:** every flagged advisory required a
+  major-version upgrade outside our pinned DataFusion 46 / Arrow 54-56 / object_store
+  0.11 constraints, so targeted `cargo update -p` could not resolve them (verified
+  against `Cargo.toml` semver ranges and `cargo tree -i`).
+- **Gate was negative-tested:** removing one ignore makes `scripts/deny-gate.sh`
+  exit 1. cargo-deny 0.19 CLI gotchas recorded: `--config` goes after `check` (while
+  `--manifest-path` goes before), the `vulnerability`/`unsound`/`yanked` config keys
+  were removed (defaults are deny), `unmaintained` takes a scope enum
+  (`all`/`workspace`/`transitive`/`none`), and it is invoked per crate via
+  `--manifest-path` with a shared `--config`.

@@ -95,6 +95,7 @@ measured numbers in its `docs/PERF.md`). Run `bash scripts/quality-gate.sh --all
 - `transport-protocol-lab` — HTTP/1.1 vs HTTP/2 multiplexing vs HTTP/3 over QUIC (handshake, resumption, latency, throughput).
 
 Interface and pooling guidance: [`docs/interfaces-and-connection-layers.md`](docs/interfaces-and-connection-layers.md).
+Supply-chain gate: `bash scripts/deny-gate.sh` ([`implementations/deny.toml`](implementations/deny.toml)) ·
 Quality rules: [`implementations/QUALITY.md`](implementations/QUALITY.md) · Builder playbook:
 [`implementations/builder-playbook.md`](implementations/builder-playbook.md) · Retrospective:
 [`docs/lessons-learned-from-the-build.md`](docs/lessons-learned-from-the-build.md).

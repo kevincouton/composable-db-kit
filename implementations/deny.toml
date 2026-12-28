@@ -1,0 +1,71 @@
+# Shared cargo-deny configuration for all implementations/* crates.
+# Run via: bash scripts/deny-gate.sh [--offline] [crate-dir]
+# Policy: vulnerabilities and unsoundness FAIL the build; unmaintained and
+# multi-version warnings are reported (unavoidable under DataFusion 46 pins).
+
+[licenses]
+allow = [
+  "MIT",
+  "Apache-2.0",
+  "Apache-2.0 WITH LLVM-exception",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "ISC",
+  "Zlib",
+  "Unicode-3.0",
+  # webpki-root-certs (via rustls-platform-verifier -> quinn-proto in transport-protocol-lab).
+  "CDLA-Permissive-2.0",
+  "BSL-1.0",
+  # tiny-keccak (via ahash -> Arrow): public-domain dedication, permissive.
+  "CC0-1.0",
+  # varint-rs (via lsm-tree -> fjall in local-htap-embedded): OSI-approved 0BSD.
+  "0BSD",
+]
+confidence-threshold = 0.8
+private = { ignore = true }
+
+[bans]
+multiple-versions = "warn"
+wildcards = "warn"
+
+[advisories]
+unmaintained = "workspace"
+ignore = [
+  # CVE-2026-43868 (thrift <0.23.0 unbounded read_bytes allocation in Parquet
+  # footer/metadata Thrift decoding). Parquet 54.3.1 and 56.2.1 both pin
+  # `thrift = "0.17"`; patched release is >=0.23.0 (semver-incompatible).
+  # Exposure mitigation: this dependency only parses Parquet file footers and
+  # page headers, never a network Thrift RPC listener; only ingest Parquet
+  # files written by trusted pipelines. Exit condition: DataFusion/parquet
+  # upgrade past parquet releases built on thrift >=0.23.
+  "RUSTSEC-2026-0435",
+  # quick-xml <0.41.0: quadratic duplicate-attribute check (0194) and
+  # unbounded NsReader namespace buffer (0195). Patched >=0.41.0, but
+  # object_store 0.11.2 (pinned by DataFusion 46) requires quick-xml ^0.37.
+  # Exposure mitigation: quick-xml only parses XML responses returned by the
+  # operator-configured S3 endpoint (SeaweedFS / trusted object store), never
+  # attacker-supplied request bodies; HTTP API inputs are JSON/Arrow/Avro/SQL.
+  "RUSTSEC-2026-0194",
+  "RUSTSEC-2026-0195",
+  # parquet 56.2.1 (lakehouse-sql-node, plus dev-deps in embedded-analytics-minimal
+  # and http-json-api): bloom filters written in plaintext ONLY when Parquet
+  # modular encryption is enabled (parquet 54.x is unaffected; 56 line is EOL
+  # with no patch, first patched >=57.3.3).
+  # Exposure mitigation: verified via source audit (2026-12-28) that NO crate
+  # in implementations/ enables FileEncryptionProperties or writes encrypted
+  # Parquet at all. Re-evaluate if encryption is ever added or parquet >=57
+  # becomes compatible with our pinned arrow version.
+  "RUSTSEC-2026-0595",
+  # chrono 0.4.x (RUSTSEC-2026-0543): project flagged unmaintained, ALL versions
+  # affected so no `cargo update` can resolve it. Directly used (minimal std/no-default
+  # features) for timestamp formatting and postgres-types TIMESTAMP encoding, and
+  # required by DataFusion 46 / Arrow 54-56 timestamp types. Replacement with jiff is
+  # an ecosystem-level migration (same ignore precedent as /root/ops services/chat).
+  # unmaintained = "workspace" stays active for all other direct dependencies.
+  "RUSTSEC-2026-0543",
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]

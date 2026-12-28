@@ -76,5 +76,13 @@ roundtrips count for HTTP impls; anything weaker is `"scaffolded"`.
     directly on the server (heredocs) or rsync on every edit. The golden rule:
     the server is the source of truth.
 
+16. **Run the supply-chain gate before calling a crate proven.**
+    `bash scripts/deny-gate.sh --offline` (or without `--offline` to refresh the
+    RustSec DB) checks advisories, licenses, sources and duplicate versions against
+    the shared `implementations/deny.toml`. Vulnerabilities fail by default;
+    `ignore` entries must carry an exposure mitigation and an exit condition
+    (enforced by `tests/test_supply_chain.py`). Fix semver-compatible lockfile
+    advisories with targeted `cargo update -p <crate>` before ever adding an ignore.
+
 See also `docs/lessons-learned-from-the-build.md` (full retrospective) and
 `scripts/merge_manifest.py` (fragment -> manifest merge).
