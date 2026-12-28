@@ -84,5 +84,11 @@ roundtrips count for HTTP impls; anything weaker is `"scaffolded"`.
     (enforced by `tests/test_supply_chain.py`). Fix semver-compatible lockfile
     advisories with targeted `cargo update -p <crate>` before ever adding an ignore.
 
+17. **Never name test dirs by `(pid, rows)` or omit cleanup guards.** Tests with the
+    same `rows` share one process and race on `remove_dir_all` — use
+    `tempfile::tempdir()` and return the `TempDir` guard so it lives for the test.
+    CI pins `toolchain: "1.100.1"` (matching myserver) so `cargo fmt --check` and
+    clippy do not drift with rolling `@stable`.
+
 See also `docs/lessons-learned-from-the-build.md` (full retrospective) and
 `scripts/merge_manifest.py` (fragment -> manifest merge).

@@ -79,7 +79,12 @@ impl HotBuffer {
 
     /// Current row count (cheap scan of batch lengths).
     pub async fn row_count(&self) -> usize {
-        self.inner.read().await.iter().map(RecordBatch::num_rows).sum()
+        self.inner
+            .read()
+            .await
+            .iter()
+            .map(RecordBatch::num_rows)
+            .sum()
     }
 
     /// Snapshot of the buffered batches.
@@ -116,8 +121,10 @@ impl HybridTableProvider {
     fn cold_has_files(&self) -> bool {
         std::fs::read_dir(&self.cold_dir)
             .map(|mut rd| {
-                rd.by_ref()
-                    .any(|e| e.ok().is_some_and(|e| e.path().extension().is_some_and(|x| x == "parquet")))
+                rd.by_ref().any(|e| {
+                    e.ok()
+                        .is_some_and(|e| e.path().extension().is_some_and(|x| x == "parquet"))
+                })
             })
             .unwrap_or(false)
     }
@@ -223,7 +230,10 @@ impl HybridTableProvider {
             .map(|&i| {
                 let field = self.schema.field(i);
                 let col = PhysicalColumn::new_with_schema(field.name(), &input_schema)?;
-                Ok::<_, anyhow::Error>((Arc::new(col) as Arc<dyn PhysicalExpr>, field.name().clone()))
+                Ok::<_, anyhow::Error>((
+                    Arc::new(col) as Arc<dyn PhysicalExpr>,
+                    field.name().clone(),
+                ))
             })
             .collect::<Result<_>>()?;
         Ok(Arc::new(ProjectionExec::try_new(exprs, plan)?))
@@ -251,7 +261,8 @@ fn apply_filters(
 }
 
 #[async_trait]
-impl TableProvider for HybridTableProvider {    fn as_any(&self) -> &dyn Any {
+impl TableProvider for HybridTableProvider {
+    fn as_any(&self) -> &dyn Any {
         self
     }
 
@@ -306,9 +317,9 @@ impl TableProvider for HybridTableProvider {    fn as_any(&self) -> &dyn Any {
         };
 
         if let Some(trim) = trim {
-            plan = self
-                .trim_plan(plan, &trim)
-                .map_err(|e| DataFusionError::Execution(format!("projection trim failed: {e:#}")))?;
+            plan = self.trim_plan(plan, &trim).map_err(|e| {
+                DataFusionError::Execution(format!("projection trim failed: {e:#}"))
+            })?;
         }
         Ok(plan)
     }
@@ -322,7 +333,11 @@ pub async fn register_hybrid(
     hot: Arc<HotBuffer>,
     cold_dir: &Path,
 ) -> Result<Arc<HybridTableProvider>> {
-    let provider = Arc::new(HybridTableProvider::new(schema, hot, cold_dir.to_path_buf()));
+    let provider = Arc::new(HybridTableProvider::new(
+        schema,
+        hot,
+        cold_dir.to_path_buf(),
+    ));
     ctx.register_table(name, provider.clone() as Arc<dyn TableProvider>)
         .with_context(|| format!("registering hybrid table '{name}'"))?;
     Ok(provider)

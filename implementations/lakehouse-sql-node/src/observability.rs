@@ -5,8 +5,8 @@
 //!
 //!   * default build        -> structured logs (text or JSON) to stdout
 //!   * `--features otel`    -> adds an OTLP/gRPC span exporter when
-//!                             `OTEL_EXPORTER_OTLP_ENDPOINT` is set (Jaeger, Tempo,
-//!                             Grafana Agent, an OTel Collector sidecar...)
+//!     `OTEL_EXPORTER_OTLP_ENDPOINT` is set (Jaeger, Tempo,
+//!     Grafana Agent, an OTel Collector sidecar...)
 //!
 //! Nothing here can panic the node: if the collector is unreachable, spans are dropped.
 

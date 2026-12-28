@@ -35,8 +35,11 @@ jobs:
           - implementations/transport-protocol-lab
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      # Pin exact server toolchain (rustfmt 1.11 / rustc 1.100.1) so fmt/clippy
+      # results on myserver are bit-for-bit reproducible on GitHub runners.
+      - uses: dtolnay/rust-toolchain@master
         with:
+          toolchain: "1.100.1"
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
         with:

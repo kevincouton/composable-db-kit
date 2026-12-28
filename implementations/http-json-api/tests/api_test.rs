@@ -76,11 +76,12 @@ fn write_fixture(dir: &Path, rows: usize) -> PathBuf {
     path
 }
 
-async fn test_router(rows: usize, max_concurrency: usize) -> (Router, PathBuf) {
-    let dir =
-        std::env::temp_dir().join(format!("http-json-api-itest-{}-{rows}", std::process::id()));
-    write_fixture(&dir, rows);
-    let location = dir.to_str().unwrap().to_string();
+async fn test_router(rows: usize, max_concurrency: usize) -> (Router, tempfile::TempDir) {
+    // Unique per test (not keyed on `rows`) so parallel tests never share or
+    // remove_dir_all each other's live Parquet file; TempDir cleans up on drop.
+    let dir = tempfile::tempdir().expect("create unique tempdir for test");
+    write_fixture(dir.path(), rows);
+    let location = dir.path().to_str().unwrap().to_string();
 
     let mut cfg = EngineConfig::new("events", location.clone());
     cfg.target_partitions = 4;

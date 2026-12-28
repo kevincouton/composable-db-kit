@@ -3,15 +3,13 @@
 //! Verifies correctness of the generated data AND the engine wiring:
 //! deterministic seed -> known category distribution -> exact aggregate assertions.
 
-use std::path::PathBuf;
-
 use datafusion::prelude::SessionContext;
 use lakehouse_node::datagen;
 use lakehouse_node::engine;
 
 #[tokio::test]
 async fn generated_data_aggregates_match_expectation() {
-    let out = PathBuf::from(std::env::temp_dir()).join("lakehouse-node-itest");
+    let out = std::env::temp_dir().join("lakehouse-node-itest");
     let _ = std::fs::remove_dir_all(&out);
     // 120_000 rows, 1 file -> 6 category blocks of 20_000 rows each.
     let paths = datagen::generate(120_000, 1, &out, None).await.unwrap();
@@ -41,12 +39,19 @@ async fn generated_data_aggregates_match_expectation() {
         // DataFusion dictionary-encodes Utf8 group keys; cast back for assertions.
         let cats = cast(batch.column(0), &DataType::Utf8).expect("cast category to Utf8");
         let cats = cats.as_any().downcast_ref::<StringArray>().unwrap();
-        let cs = batch.column(1).as_any().downcast_ref::<Int64Array>().unwrap();
+        let cs = batch
+            .column(1)
+            .as_any()
+            .downcast_ref::<Int64Array>()
+            .unwrap();
         for i in 0..batch.num_rows() {
             counts.push((cats.value(i).to_string(), cs.value(i)));
         }
     }
-    assert!(counts.iter().all(|(_, c)| *c == 20_000), "each category block must hold 20k rows");
+    assert!(
+        counts.iter().all(|(_, c)| *c == 20_000),
+        "each category block must hold 20k rows"
+    );
     assert!(counts.iter().any(|(name, _)| name == "cat-3"));
 
     let _ = std::fs::remove_dir_all(&out);

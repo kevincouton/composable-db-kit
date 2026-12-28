@@ -10,7 +10,9 @@ use std::time::{Duration, Instant};
 use anyhow::{Context, Result};
 use datafusion::arrow::record_batch::RecordBatch;
 use datafusion::datasource::file_format::parquet::ParquetFormat;
-use datafusion::datasource::listing::{ListingOptions, ListingTable, ListingTableConfig, ListingTableUrl};
+use datafusion::datasource::listing::{
+    ListingOptions, ListingTable, ListingTableConfig, ListingTableUrl,
+};
 use datafusion::execution::context::SessionContext;
 use object_store::aws::AmazonS3Builder;
 use object_store::ObjectStore;
@@ -50,9 +52,7 @@ impl StoreConfig {
             // MinIO and other on-prem S3-compatible stores are http by default.
             .with_allow_http(true);
         if let (Some(k), Some(s)) = (&self.access_key, &self.secret_key) {
-            builder = builder
-                .with_access_key_id(k)
-                .with_secret_access_key(s);
+            builder = builder.with_access_key_id(k).with_secret_access_key(s);
         }
         let store = builder
             .build()
@@ -73,9 +73,7 @@ pub async fn build_context(cfg: &StoreConfig) -> Result<SessionContext> {
     let url = cfg.base_url()?;
     // DataFusion 46 returns the *previous* store for this URL (None on first
     // registration) — not a Result. Registration cannot fail.
-    let previous = ctx
-        .runtime_env()
-        .register_object_store(&url, store);
+    let previous = ctx.runtime_env().register_object_store(&url, store);
     if previous.is_some() {
         tracing::warn!(%url, "replaced an already-registered object_store");
     }
@@ -95,7 +93,11 @@ pub async fn register_parquet(ctx: &SessionContext, name: &str, location: &str) 
     let table = ListingTable::try_new(config)?;
     ctx.register_table(name, Arc::new(table))
         .with_context(|| format!("registering parquet table '{name}' at '{location}'"))?;
-    info!(table = name, location = location, "parquet table registered");
+    info!(
+        table = name,
+        location = location,
+        "parquet table registered"
+    );
     Ok(())
 }
 

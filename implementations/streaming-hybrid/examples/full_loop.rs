@@ -61,7 +61,9 @@ async fn main() -> Result<()> {
 
     engine.ingest(40_000).await?;
     let (n, qty, e) = count_query(&engine).await;
-    println!("after ingest 40k:             count={n} sum_qty={qty} ({e:.1?}) [40k hot + 100k cold]");
+    println!(
+        "after ingest 40k:             count={n} sum_qty={qty} ({e:.1?}) [40k hot + 100k cold]"
+    );
 
     let (_, rows) = engine.flush().await?.unwrap();
     let (n, qty, e) = count_query(&engine).await;

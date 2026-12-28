@@ -10,7 +10,10 @@ use streaming_hybrid::datagen::{generate_batches, CATEGORIES};
 use streaming_hybrid::engine::HybridEngine;
 
 /// Run `sql` and return all batches.
-async fn query(engine: &HybridEngine, sql: &str) -> Vec<datafusion::arrow::record_batch::RecordBatch> {
+async fn query(
+    engine: &HybridEngine,
+    sql: &str,
+) -> Vec<datafusion::arrow::record_batch::RecordBatch> {
     engine.query(sql).await.expect("query").0
 }
 
@@ -32,7 +35,10 @@ async fn ingest_then_query_sees_hot_rows_only() {
     assert_eq!(status.cold_files, 0, "no flush yet");
 
     // Cold tier is empty: the provider must serve a hot-only scan.
-    assert_eq!(query_i64(&engine, "SELECT COUNT(*) FROM events").await, 10_000);
+    assert_eq!(
+        query_i64(&engine, "SELECT COUNT(*) FROM events").await,
+        10_000
+    );
 }
 
 #[tokio::test]
@@ -51,7 +57,10 @@ async fn flush_moves_rows_to_cold_and_query_sees_both() {
     assert!(status.cold_bytes > 0);
 
     // All rows now cold, none hot.
-    assert_eq!(query_i64(&engine, "SELECT COUNT(*) FROM events").await, 10_000);
+    assert_eq!(
+        query_i64(&engine, "SELECT COUNT(*) FROM events").await,
+        10_000
+    );
 }
 
 #[tokio::test]
@@ -67,11 +76,17 @@ async fn flush_twice_tracks_file_count_and_counts() {
     let status = engine.status().await;
     assert_eq!(status.cold_files, 2, "one Parquet file per flush");
     assert_eq!(status.hot_rows, 0);
-    assert_eq!(query_i64(&engine, "SELECT COUNT(*) FROM events").await, 8_000);
+    assert_eq!(
+        query_i64(&engine, "SELECT COUNT(*) FROM events").await,
+        8_000
+    );
 
     // Rows ingested after both flushes are hot-only on top of the cold base.
     engine.ingest(2_000).await.unwrap();
-    assert_eq!(query_i64(&engine, "SELECT COUNT(*) FROM events").await, 10_000);
+    assert_eq!(
+        query_i64(&engine, "SELECT COUNT(*) FROM events").await,
+        10_000
+    );
 }
 
 /// Independent expected value: qty = id % 100 + 1 over ids [start, start+rows).
@@ -113,7 +128,11 @@ async fn aggregation_across_hot_and_cold_returns_exact_totals() {
         // DataFusion dictionary-encodes string group keys; cast back for assertions.
         let cats = cast(batch.column(0), &DataType::Utf8View).expect("cast category");
         let cats = cats.as_any().downcast_ref::<StringViewArray>().unwrap();
-        let cs = batch.column(1).as_any().downcast_ref::<Int64Array>().unwrap();
+        let cs = batch
+            .column(1)
+            .as_any()
+            .downcast_ref::<Int64Array>()
+            .unwrap();
         for i in 0..batch.num_rows() {
             seen.push((cats.value(i).to_string(), cs.value(i)));
         }
@@ -192,6 +211,11 @@ async fn deterministic_generator_batches_are_reproducible() {
         assert_eq!(ba, bb);
     }
     let c = generate_batches(10_000, 5_000).unwrap();
-    let first_c_id = c[0].column(0).as_any().downcast_ref::<Int64Array>().unwrap().value(0);
+    let first_c_id = c[0]
+        .column(0)
+        .as_any()
+        .downcast_ref::<Int64Array>()
+        .unwrap()
+        .value(0);
     assert_eq!(first_c_id, 10_000, "start_id must seed the id column");
 }

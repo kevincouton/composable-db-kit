@@ -30,7 +30,8 @@ fn bench_queries(c: &mut Criterion) {
 
     // Local-disk context over the same files (datagen output dir).
     let ctx_local = SessionContext::new();
-    rt.block_on(engine::register_parquet(&ctx_local, "events", "data")).unwrap();
+    rt.block_on(engine::register_parquet(&ctx_local, "events", "data"))
+        .unwrap();
 
     let mut group = c.benchmark_group("query");
     group.sample_size(10);
@@ -38,14 +39,10 @@ fn bench_queries(c: &mut Criterion) {
     group.warm_up_time(Duration::from_secs(3));
 
     for (label, ctx) in [("local", &ctx_local), ("s3", &ctx_s3)] {
-        group.bench_with_input(
-            BenchmarkId::new("full_scan_count", label),
-            ctx,
-            |b, ctx| {
-                b.to_async(&rt)
-                    .iter(|| engine::run_query(ctx, "SELECT COUNT(*) FROM events"))
-            },
-        );
+        group.bench_with_input(BenchmarkId::new("full_scan_count", label), ctx, |b, ctx| {
+            b.to_async(&rt)
+                .iter(|| engine::run_query(ctx, "SELECT COUNT(*) FROM events"))
+        });
     }
 
     // Positive pushdown: category is clustered per row group -> ~5/6 of row groups skipped.

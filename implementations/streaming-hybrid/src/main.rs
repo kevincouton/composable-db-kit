@@ -26,7 +26,12 @@ struct Cli {
     command: Command,
 
     /// Cold tier directory (Parquet files land here on flush).
-    #[arg(long, env = "STREAMING_HYBRID_DATA_DIR", default_value = "data", global = true)]
+    #[arg(
+        long,
+        env = "STREAMING_HYBRID_DATA_DIR",
+        default_value = "data",
+        global = true
+    )]
     data_dir: PathBuf,
     /// JSON log lines instead of text.
     #[arg(long, global = true)]

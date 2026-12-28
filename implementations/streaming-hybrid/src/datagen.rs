@@ -58,10 +58,14 @@ pub fn generate_batches(start_id: i64, rows: usize) -> Result<Vec<RecordBatch>> 
             vec![
                 Arc::new(Int64Array::from(ids.clone())),
                 Arc::new(Int64Array::from(
-                    ids.iter().map(|i| TS_BASE + i % 86_400_000).collect::<Vec<_>>(),
+                    ids.iter()
+                        .map(|i| TS_BASE + i % 86_400_000)
+                        .collect::<Vec<_>>(),
                 )),
                 Arc::new(StringViewArray::from(
-                    ids.iter().map(|i| format!("user-{}", i % 100_000)).collect::<Vec<_>>(),
+                    ids.iter()
+                        .map(|i| format!("user-{}", i % 100_000))
+                        .collect::<Vec<_>>(),
                 )),
                 Arc::new(StringViewArray::from(
                     ids.iter()
@@ -72,7 +76,9 @@ pub fn generate_batches(start_id: i64, rows: usize) -> Result<Vec<RecordBatch>> 
                     ids.iter().map(|i| value_of(*i)).collect::<Vec<_>>(),
                 )),
                 Arc::new(Int32Array::from(
-                    ids.iter().map(|i| (*i % 100 + 1) as i32).collect::<Vec<_>>(),
+                    ids.iter()
+                        .map(|i| (*i % 100 + 1) as i32)
+                        .collect::<Vec<_>>(),
                 )),
             ],
         )?;

@@ -21,7 +21,12 @@ struct Cli {
     command: Command,
 
     /// S3-compatible endpoint (MinIO default).
-    #[arg(long, env = "S3_ENDPOINT", default_value = "http://127.0.0.1:9000", global = true)]
+    #[arg(
+        long,
+        env = "S3_ENDPOINT",
+        default_value = "http://127.0.0.1:9000",
+        global = true
+    )]
     endpoint: String,
     #[arg(long, env = "S3_BUCKET", default_value = "lake", global = true)]
     bucket: String,
@@ -87,7 +92,12 @@ async fn run() -> Result<()> {
     };
 
     match cli.command {
-        Command::Datagen { rows, files, out_dir, upload } => {
+        Command::Datagen {
+            rows,
+            files,
+            out_dir,
+            upload,
+        } => {
             let paths = datagen::generate(rows, files, &out_dir, upload.then_some(&cfg)).await?;
             println!("wrote {} file(s):", paths.len());
             for p in &paths {
@@ -95,7 +105,12 @@ async fn run() -> Result<()> {
                 println!("  {} ({:.1} MB)", p.display(), size as f64 / 1e6);
             }
         }
-        Command::Query { sql, table, source, repeat } => {
+        Command::Query {
+            sql,
+            table,
+            source,
+            repeat,
+        } => {
             let locations: Vec<(&str, String)> = match source.as_str() {
                 "s3" => vec![("s3", format!("s3://{}/events/", cfg.bucket))],
                 "local" => vec![("local", "data".to_string())],
