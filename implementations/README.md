@@ -55,7 +55,13 @@ Status: ✅ **proven** (gates green + live proof recorded in its `docs/PERF.md`)
 |---|---|---|
 | [`ai-vector-db`](ai-vector-db/README.md) | **proven** ✅ | Lance dataset + vector_distance() UDF exposed through DataFusion; pgwire for LangChain-style tooling. |
 
-**15 proven implementations** out of 15 listed.
+### `distributed-analytics`
+
+| Implementation | Status | What it varies / demonstrates |
+|---|---|---|
+| [`ballista-distributed-sql`](ballista-distributed-sql/README.md) | **proven** ✅ | Distributed analytics on Apache Ballista 46: real multi-process scheduler + executors (separate OS processes via start_server / start_executor_process), Arrow Flight shuffle, SessionContext::remote... |
+
+**16 proven implementations** out of 16 listed.
 
 ## Common commands
 

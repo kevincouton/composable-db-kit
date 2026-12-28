@@ -1,0 +1,32 @@
+[package]
+name = "ballista-distributed-sql"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.80"
+description = "Multi-process distributed SQL reference node built on Apache Ballista and DataFusion with exact-match local vs distributed verification"
+license = "MIT"
+
+[[bin]]
+name = "ballista-distributed-sql"
+path = "src/main.rs"
+
+[dependencies]
+ballista = { version = "46.0.0", default-features = false }
+ballista-core = { version = "46.0.0", default-features = false }
+ballista-scheduler = { version = "46.0.0", default-features = false }
+ballista-executor = { version = "46.0.0", default-features = false }
+datafusion = "46"
+arrow = { version = "54", features = ["prettyprint"] }
+parquet = { version = "54", features = ["arrow"] }
+tokio = { version = "1", features = ["full"] }
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+tempfile = "3"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1

@@ -1,6 +1,6 @@
 {
   "$schema": "https://composable-db-kit.dev/implementations.schema.json",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Reference implementations and planned variations of the archetypes. Each entry maps to exactly one archetype and a taste/style/need combination.",
   "implementations": [
     {
@@ -160,7 +160,7 @@
       "taste": [
         "datafusion-46"
       ],
-      "description": "Compression codec laboratory on Parquet: uncompressed vs snappy vs lz4 vs zstd-1 vs zstd-9 — measures compression ratio, write cost and query latency on the same 6M-row dataset.",
+      "description": "Compression codec laboratory on Parquet: uncompressed vs snappy vs lz4 vs zstd-1 vs zstd-9 \u2014 measures compression ratio, write cost and query latency on the same 6M-row dataset.",
       "proof": "implementations/parquet-codec-lab/docs/PERF.md"
     },
     {
@@ -186,7 +186,7 @@
       "taste": [
         "datafusion-46"
       ],
-      "description": "Storage format shootout on one DataFusion backend: Parquet (snappy/zstd) vs Avro object container files vs Arrow IPC files — compares on-disk size, compression ratio, and projected vs full scans.",
+      "description": "Storage format shootout on one DataFusion backend: Parquet (snappy/zstd) vs Avro object container files vs Arrow IPC files \u2014 compares on-disk size, compression ratio, and projected vs full scans.",
       "proof": "implementations/storage-format-lab/docs/PERF.md"
     },
     {
@@ -215,6 +215,22 @@
       ],
       "description": "Transport & connection laboratory: HTTP/1.1 keep-alive/chunked, HTTP/2 multiplexing, and HTTP/3 over QUIC (handshake, resumption, latency, throughput) over one DataFusion backend.",
       "proof": "implementations/transport-protocol-lab/docs/PERF.md"
+    },
+    {
+      "id": "ballista-distributed-sql",
+      "dir": "implementations/ballista-distributed-sql",
+      "archetype": "distributed-analytics",
+      "status": "proven",
+      "language": "rust",
+      "taste": [
+        "ballista",
+        "multi-process",
+        "arrow-flight",
+        "shuffle",
+        "exact-match-benchmark"
+      ],
+      "description": "Distributed analytics on Apache Ballista 46: real multi-process scheduler + executors (separate OS processes via start_server / start_executor_process), Arrow Flight shuffle, SessionContext::remote SQL over Parquet, and exact-match verification against local DataFusion.",
+      "proof": "implementations/ballista-distributed-sql/docs/PERF.md"
     }
   ]
 }

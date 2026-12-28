@@ -1,0 +1,86 @@
+{
+  "dataset_rows": 64000000,
+  "dataset_parquet_bytes": 487081012,
+  "dataset_generation_ms": 35556.012595,
+  "parquet_files": 32,
+  "benchmark_sql": "SELECT region, category, COUNT(*) AS event_count, SUM(amount_cents) AS revenue_cents, SUM(quantity) AS item_count, MIN(amount_cents) AS min_amount_cents, MAX(amount_cents) AS max_amount_cents FROM events WHERE amount_cents > 5000 AND quantity > 3 GROUP BY region, category ORDER BY region, category",
+  "result_groups": 128,
+  "exact_match_asserted": true,
+  "local": {
+    "partitions": 8,
+    "warmup_ms": 1983.011204,
+    "samples_ms": [
+      1811.932989,
+      1799.349883,
+      1890.613543,
+      1811.53771,
+      1751.508981
+    ],
+    "min_ms": 1751.508981,
+    "median_ms": 1811.53771,
+    "mean_ms": 1812.9886212000001,
+    "throughput_rows_per_sec": 35329101.705533914
+  },
+  "distributed": [
+    {
+      "executors": 1,
+      "slots_per_executor": 4,
+      "total_slots": 4,
+      "cluster_startup_ms": 443.903011,
+      "cluster_shutdown_ms": 47.165126,
+      "samples_ms": [
+        3418.522253,
+        3482.876813,
+        3215.541981,
+        3376.556256,
+        3483.193304
+      ],
+      "min_ms": 3215.541981,
+      "median_ms": 3418.522253,
+      "mean_ms": 3395.3381214,
+      "throughput_rows_per_sec": 18721539.678097863,
+      "speedup_vs_local_median": 0.5299183611896178,
+      "exact_match_all_runs": true
+    },
+    {
+      "executors": 2,
+      "slots_per_executor": 4,
+      "total_slots": 8,
+      "cluster_startup_ms": 887.841824,
+      "cluster_shutdown_ms": 60.058389,
+      "samples_ms": [
+        2165.411588,
+        2366.856006,
+        2172.473927,
+        2062.450786,
+        2213.13508
+      ],
+      "min_ms": 2062.450786,
+      "median_ms": 2172.473927,
+      "mean_ms": 2196.0654774,
+      "throughput_rows_per_sec": 29459502.00119479,
+      "speedup_vs_local_median": 0.8338593561403879,
+      "exact_match_all_runs": true
+    },
+    {
+      "executors": 4,
+      "slots_per_executor": 4,
+      "total_slots": 16,
+      "cluster_startup_ms": 443.76642599999997,
+      "cluster_shutdown_ms": 72.285186,
+      "samples_ms": [
+        1902.0455439999998,
+        1964.662117,
+        2054.511968,
+        2069.4398610000003,
+        1998.498299
+      ],
+      "min_ms": 1902.0455439999998,
+      "median_ms": 1998.498299,
+      "mean_ms": 1997.8315578000002,
+      "throughput_rows_per_sec": 32024045.270403307,
+      "speedup_vs_local_median": 0.9064494630325427,
+      "exact_match_all_runs": true
+    }
+  ]
+}

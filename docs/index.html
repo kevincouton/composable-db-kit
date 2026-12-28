@@ -4,24 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>composable-db-kit — build your own database on DataFusion &amp; sqlparser-rs</title>
-<meta name="description" content="Decide which database problem to solve, then assemble it from Apache DataFusion, sqlparser-rs and 16 more crates. Diagnostic CLI, 7 archetypes, 15 proven Rust implementations, storage & HTTP/3 QUIC benchmarks.">
+<meta name="description" content="Decide which database problem to solve, then assemble it from Apache DataFusion, sqlparser-rs and 16 more crates. Diagnostic CLI, 7 archetypes, 16 proven Rust implementations, storage & HTTP/3 QUIC benchmarks.">
 <link rel="canonical" href="https://kevincouton.github.io/composable-db-kit/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="composable-db-kit — decide first, then assemble your database">
-<meta property="og:description" content="Diagnostic CLI + 7 archetype blueprints + 15 proven Rust database variants on DataFusion, sqlparser-rs, S3, pgwire, Arrow Flight, Avro, and HTTP/3 QUIC.">
+<meta property="og:description" content="Diagnostic CLI + 7 archetype blueprints + 16 proven Rust database variants on DataFusion, sqlparser-rs, S3, pgwire, Arrow Flight, Avro, and HTTP/3 QUIC.">
 <meta property="og:url" content="https://kevincouton.github.io/composable-db-kit/">
 <meta property="og:image" content="https://opengraph.githubassets.com/1/kevincouton/composable-db-kit">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="alternate" type="text/plain" href="llms.txt" title="llms.txt">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"SoftwareSourceCode","name":"composable-db-kit","description":"Decision framework, diagnostic CLI, and 15 proven Rust reference implementations for building composable databases on Apache DataFusion, sqlparser-rs, Arrow, and object storage.","codeRepository":"https://github.com/kevincouton/composable-db-kit","url":"https://kevincouton.github.io/composable-db-kit/","license":"https://opensource.org/licenses/MIT","programmingLanguage":[{"@type":"ComputerLanguage","name":"Rust"},{"@type":"ComputerLanguage","name":"Python"}],"version":"0.2.0","author":{"@type":"Person","name":"Kevin Couton","url":"https://github.com/kevincouton"},"keywords":"Apache DataFusion, sqlparser-rs, Rust database, S3 native database, lakehouse, pgwire, Arrow Flight, object_store, composable database"}
+{"@context":"https://schema.org","@type":"SoftwareSourceCode","name":"composable-db-kit","description":"Decision framework, diagnostic CLI, and 16 proven Rust reference implementations for building composable databases on Apache DataFusion, sqlparser-rs, Arrow, and object storage.","codeRepository":"https://github.com/kevincouton/composable-db-kit","url":"https://kevincouton.github.io/composable-db-kit/","license":"https://opensource.org/licenses/MIT","programmingLanguage":[{"@type":"ComputerLanguage","name":"Rust"},{"@type":"ComputerLanguage","name":"Python"}],"version":"0.2.0","author":{"@type":"Person","name":"Kevin Couton","url":"https://github.com/kevincouton"},"keywords":"Apache DataFusion, sqlparser-rs, Rust database, S3 native database, lakehouse, pgwire, Arrow Flight, object_store, composable database"}
 </script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
 {"@type":"Question","name":"When should I build a custom database on DataFusion instead of using DuckDB, ClickHouse, or PostgreSQL?","acceptedAnswer":{"@type":"Answer","text":"Build only when your differentiation lives in the query or data-access layer: a custom data source, a novel index type, a domain-specific optimizer rule, or SQL over a proprietary storage layout. For general analytics use DuckDB, ClickHouse, or a lakehouse engine; for OLTP point reads and writes use PostgreSQL (or redb/fjall embedded). composable-db-kit's 5-axis diagnostic encodes this build-vs-adopt gate."}},
 {"@type":"Question","name":"How do I make a database S3-native like ClickHouse on S3?","acceptedAnswer":{"@type":"Answer","text":"Keep compute stateless and store table data in S3 through Rust's object_store crate: immutable Parquet (or Vortex/Lance) files, a manifest or Iceberg/Delta table format for snapshots, local NVMe caching for hot data, and compaction jobs that write new files rather than appending. Because S3 GET latency is 50–100 ms and objects cannot be appended in place, keep sub-second hot state in memory or a local KV store and batch flushes to object storage."}},
 {"@type":"Question","name":"Should I use sqlparser-rs or pg_query for SQL parsing?","acceptedAnswer":{"@type":"Answer","text":"Use sqlparser-rs (the Rust crate sqlparser, sometimes called sqlparser2 in search queries) when you want a pure-Rust parser with dialects (Postgres, MySQL, ClickHouse, Generic) that integrates cleanly with DataFusion's SQL planner. Use pg_query (libpg_query bindings) when you must match PostgreSQL grammar and AST behavior exactly, including obscure Postgres-only syntax and rule semantics."}},
-{"@type":"Question","name":"Which database archetypes in composable-db-kit have proven Rust implementations?","acceptedAnswer":{"@type":"Answer","text":"Six of the seven archetypes have proven Rust implementations: lakehouse-sql-node (9 variants), embedded-analytics (2 variants), sql-federation-proxy, hybrid-streaming-db, local-htap, and ai-vector-db (1 each). The remaining archetype, distributed-analytics, is intentionally marked as having 0 proven in-repo variants rather than presenting unbuilt code as proven."}},
+{"@type":"Question","name":"Which database archetypes in composable-db-kit have proven Rust implementations?","acceptedAnswer":{"@type":"Answer","text":"All seven archetypes have proven Rust implementations (16 proven variants total): lakehouse-sql-node (9 variants), embedded-analytics (2 variants), and distributed-analytics, sql-federation-proxy, hybrid-streaming-db, local-htap, and ai-vector-db (1 variant each). The distributed-analytics proof, ballista-distributed-sql, runs a real multi-process Ballista scheduler and executors cluster and verifies distributed results exactly against local DataFusion."}},
 {"@type":"Question","name":"What interfaces and transports can I expose from a DataFusion database?","acceptedAnswer":{"@type":"Answer","text":"You can expose SQL over Postgres wire protocol via pgwire, Arrow Flight SQL over gRPC/tonic, or HTTP/1.1, HTTP/2, and HTTP/3 over QUIC via axum/quinn returning JSON, Arrow IPC, or Avro payloads. composable-db-kit includes runnable examples and benchmarks comparing transport latency, connection pooling, and threading-pool management."}},
 {"@type":"Question","name":"How do I scaffold and test a starter database with composable-db-kit?","acceptedAnswer":{"@type":"Answer","text":"Run python cli/dbcompose.py diagnose to pick an archetype (or get an honest adopt recommendation), inspect blocks with python cli/dbcompose.py blueprints <archetype>, and generate a Rust project with python cli/dbcompose.py scaffold --archetype <archetype> --name mydb. Reference implementations are gated by cargo fmt, clippy with -D warnings, network-free tests, and cargo-deny supply-chain checks."}}
 ]}
@@ -108,16 +108,16 @@
 python cli/dbcompose.py blueprints lakehouse-sql-node
 python cli/dbcompose.py scaffold --archetype lakehouse-sql-node --name mydb &amp;&amp; cd mydb &amp;&amp; cargo build</div>
 
-  <h2>15 proven Rust reference implementations</h2>
+  <h2>16 proven Rust reference implementations</h2>
   <p class="sub">Real code in <code>implementations/</code>, each passing rustfmt, clippy <code>-D warnings</code>, network-free tests,
   and a recorded live benchmark. Click a card's code or PERF.md links to inspect it on GitHub.</p>
-  <div class="banner">Coverage: 6 of 7 archetypes have proven variants. <code>distributed-analytics</code> has 0 proven variants today —
-  we mark that gap explicitly instead of showing unbuilt scaffolds as proven. Special labs include
+  <div class="banner">Coverage: all 7 of 7 archetypes have proven variants (16 implementations total). <code>distributed-analytics</code> is now proven by
+  <code>ballista-distributed-sql</code> (multi-process Ballista scheduler + executors). Special labs include
   <code>parquet-codec-lab</code>, <code>storage-format-lab</code> (Parquet vs Avro OCF vs Arrow IPC + codecs), and
   <code>transport-protocol-lab</code> (HTTP/1.1 vs HTTP/2 vs HTTP/3 over QUIC).</div>
   <div class="controls">
     <input id="iq" type="search" placeholder="Filter by taste or stack — e.g. “quic”, “avro”, “lance”, “rocksdb”, “pgwire”…" autocomplete="off">
-    <select id="iarch"><option value="">All archetypes (15 variants)</option></select>
+    <select id="iarch"><option value="">All archetypes (16 variants)</option></select>
   </div>
   <div id="icount"></div>
   <div class="grid" id="impls"></div>
@@ -151,7 +151,7 @@ python cli/dbcompose.py scaffold --archetype lakehouse-sql-node --name mydb &amp
   </details>
   <details>
     <summary>Which database archetypes in composable-db-kit have proven Rust implementations?</summary>
-    <p>Six of the seven archetypes have proven Rust implementations: lakehouse-sql-node (9 variants), embedded-analytics (2 variants), sql-federation-proxy, hybrid-streaming-db, local-htap, and ai-vector-db (1 each). The remaining archetype, distributed-analytics, is intentionally marked as having 0 proven in-repo variants rather than presenting unbuilt code as proven.</p>
+    <p>All seven archetypes have proven Rust implementations (16 proven variants total): lakehouse-sql-node (9 variants), embedded-analytics (2 variants), and distributed-analytics, sql-federation-proxy, hybrid-streaming-db, local-htap, and ai-vector-db (1 variant each). The distributed-analytics proof, ballista-distributed-sql, runs a real multi-process Ballista scheduler and executors cluster and verifies distributed results exactly against local DataFusion.</p>
   </details>
   <details>
     <summary>What interfaces and transports can I expose from a DataFusion database?</summary>

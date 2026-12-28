@@ -20,6 +20,8 @@ allow = [
   "CC0-1.0",
   # varint-rs (via lsm-tree -> fjall in local-htap-embedded): OSI-approved 0BSD.
   "0BSD",
+  # configure_me_codegen and fmt2io (build-deps of ballista-scheduler/executor): MIT No False Attribs (MITNFA).
+  "MITNFA",
 ]
 confidence-threshold = 0.8
 private = { ignore = true }

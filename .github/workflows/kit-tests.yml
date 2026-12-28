@@ -49,7 +49,9 @@ jobs:
           assert llms == pathlib.Path("docs/llms.txt").read_text(encoding="utf-8"), (
               "llms.txt and docs/llms.txt differ: run python3 tools/generate_site.py"
           )
-          assert "Proven Rust reference implementations (15)" in llms
+          manifest = json.loads(pathlib.Path("implementations/manifest.json").read_text())
+          proven_n = sum(1 for i in manifest["implementations"] if i.get("status") == "proven")
+          assert f"Proven Rust reference implementations ({proven_n})" in llms
 
           html = pathlib.Path("docs/index.html").read_text(encoding="utf-8")
           blocks = re.findall(r'<script type="application/ld\+json">(.*?)</script>', html, re.S)

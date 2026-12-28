@@ -2,7 +2,7 @@
 
 `composable-db-kit` ships **reference implementations**, not rolling-latest examples.
 Pinning is a feature: it keeps benchmarks comparable, prevents dual-version type errors, and
-makes "15 proven variants" mean something repeatable. At the same time, frozen pins rot if
+makes proven variants mean something repeatable. At the same time, frozen pins rot if
 nobody ever upgrades them on purpose. This document is the contract between the two.
 
 ## 1. Current pin baseline (v0.2.x)
