@@ -1,0 +1,16 @@
+{
+  "id": "local-htap-embedded",
+  "status": "proven",
+  "taste": [
+    "datafusion 46",
+    "fjall 3.1.13 (embedded LSM KV, OLTP tier)",
+    "arrow 54 (direct dep, datafusion 46's tree)",
+    "parquet 54 (flush writer, matched to datafusion 46's arrow)",
+    "tokio",
+    "clap",
+    "tracing + tracing-subscriber",
+    "anyhow",
+    "serde + serde_json (row payload encoding on KV values)"
+  ],
+  "notes": "Gates on server (Fedora 44, rust 1.100.1, CARGO_BUILD_JOBS=2): cargo fmt --check clean; cargo clippy --all-targets -- -D warnings clean; cargo test 5 passed / 0 failed (network-free tempfile tests: put/get roundtrip, flush COUNT/SUM exactness vs closed form 50500 over 1000 rows, category split 334/333/333 via SUM(CASE WHEN ...) because DF46 sqlparser rejects COUNT(*) FILTER, reopen durability, freshness seam visibility, flush aborts on non-row payload before writing); cargo doc --no-deps clean with #![warn(missing_docs)]. Live smoke (debug build, docs/PERF.md): CLI load 100000 -> 9.24s; point get key-99999 pre-flush in a fresh process returns the row (read-your-writes); flush exports 100000 rows to one 2660914-byte parquet in 1.51s; DataFusion COUNT(*)=100000 and SUM(qty)=5050000 exact against closed form 1000x5050; category split 33334/33333/33333 exact; status kv_keys=100000 olap_files=1; reopen in new process, get key-0 returns the row (durability). Design: flush is a non-destructive fjall snapshot export that REPLACES the previous mirror files (successive snapshots overlap; replacement keeps each row exactly once); KV keeps serving fresh point gets at any cadence; before the first flush the htap table does not exist and queries error loudly (freshness seam made visible). fjall 3.x API gotchas (verified from registry source v3.1.13): open via Database::builder(path).open() not Database::open(path); keyspaces via db.keyspace(name, KeyspaceCreateOptions::default) (FnOnce arg) not open_partition; full scan via keyspace.range::<&[u8], _>(..) yields Guard items, call .into_inner()? for the (key, value) pair; db.persist(PersistMode::SyncAll) for forced durability; reopen recovery costs ~5.6s per CLI invocation at 100k rows (debug), dominating small CLI ops. DataFusion 46 gotchas observed: register_parquet refuses to replace an existing table (deregister_table is sync in DF46); Parquet string columns read back as Utf8View so tests assert on numeric columns. DEVIATION from brief: none on versions (arrow/parquet pinned to 54 per datafusion 46); load uses a dedicated CLI subcommand (put KEY JSON for single rows) so the 100k-row smoke stays one process."
+}

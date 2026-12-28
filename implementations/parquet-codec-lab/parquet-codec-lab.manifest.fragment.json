@@ -1,0 +1,16 @@
+{
+  "id": "parquet-codec-lab",
+  "status": "proven",
+  "taste": [
+    "datafusion 46",
+    "arrow 54",
+    "parquet 54",
+    "clap 4",
+    "serde 1",
+    "serde_json 1",
+    "tokio 1",
+    "tracing 0.1",
+    "anyhow 1"
+  ],
+  "notes": "Gates: scripts/quality-gate.sh implementations/parquet-codec-lab ok (fmt, clippy -D warnings, cargo test 5 passed/0 failed network-free, cargo doc). LIVE PROOF: release ./target/release/parquet-codec-lab compress-bench on sibling reference dataset (6000000 rows, 4 files, 234139495 source bytes; uncompressed re-encode 234210066 bytes), N=5 medians, warmup=1, release profile; all 5 codecs exact-match canonical SQL results vs uncompressed baseline and verified codec family in Parquet footers; plus 5 separate CLI query --codec processes returned byte-identical pretty tables. Recorded in docs/PERF.md and docs/results-*.json. Reference codec ratio (size uncompressed/codec): uncompressed=1.000x, snappy=1.651x, lz4_raw=1.684x, zstd1=2.623x, zstd9=2.650x; write median ms: uncompressed=4730.7, snappy=3292.6, lz4_raw=3937.8, zstd1=3578.1, zstd9=12257.9; group-by median ms: uncompressed=65.5, snappy=99.3, lz4_raw=106.0, zstd1=92.3, zstd9=81.5; selective cat-3 median ms: uncompressed=34.5, snappy=32.7, lz4_raw=42.1, zstd1=34.2, zstd9=37.7. Synthetic 1M rows: repeating zstd9 ratio 2.693x vs high_entropy zstd9 ratio 1.539x. Gotchas: parquet 54 footer metadata stores only ZSTD codec family (zstd9 reads back ZstdLevel(1)), so verify family not level; Parquet dictionary encoding already collapses low-cardinality strings before zstd runs; reference data clustered in category blocks so tiny prefix subsets may lack cat-3; direct arrow/parquet pinned 54 (sibling reference pins 56)."
+}

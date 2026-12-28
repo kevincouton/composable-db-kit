@@ -1,0 +1,29 @@
+[package]
+name = "ai-vector-db"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.80"           # MSRV — enforced in CI
+description = "Minimal vector-search database: embedding vectors + payload, brute-force top-k nearest neighbor, SQL face via a DataFusion 46 UDF"
+license = "MIT"
+
+[[bin]]
+name = "ai-vector-db"
+path = "src/main.rs"
+
+[dependencies]
+# The composable seams: DataFusion 46 engine + arrow 54 storage (same tree,
+# see QUALITY.md rule 1 — arrow is a DIRECT dep here because vectors are built
+# in-process and cross the DataFusion API boundary, unlike fixture-only uses).
+datafusion = "46"
+arrow = "54"
+# Stdlib "batteries included" set, same taste as the other implementations.
+anyhow = "1"
+clap = { version = "4", features = ["derive", "env"] }
+rand = "0.8"                    # seeded PRNG for reproducible inserts/selftest
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+tracing = "0.1"                 # instrumentation facade (OTel-ready spans)
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+
+[dev-dependencies]
+tempfile = "3"                  # network-free test dirs (unique per test, see QUALITY.md)
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }

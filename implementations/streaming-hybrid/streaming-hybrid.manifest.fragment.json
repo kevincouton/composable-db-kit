@@ -1,0 +1,17 @@
+{
+  "id": "streaming-hybrid",
+  "status": "proven",
+  "taste": [
+    "datafusion 46",
+    "object_store 0.11",
+    "tokio",
+    "arrow via datafusion::arrow (54.x — datafusion 46's pin)",
+    "parquet 54 (flush writer, matched to datafusion 46's arrow)",
+    "clap",
+    "tracing",
+    "anyhow",
+    "async-trait",
+    "chrono"
+  ],
+  "notes": "Gates on server (Fedora 44, rust 1.100.1): cargo fmt --check clean; cargo clippy --all-targets -- -D warnings clean; cargo test 8 passed / 0 failed (network-free tempfile tests). Evidence — cargo run --example full_loop (debug build): ingest 100k -> query count=100000 sum_qty=5050000 [hot only]; flush(100000 rows) -> count=100000 sum_qty=5050000 [all cold]; ingest 40k -> count=140000 sum_qty=7070000 [40k hot + 100k cold]; 2nd flush(40000 rows) -> count=140000 sum_qty=7070000; status hot_rows=0 cold_files=2 cold_bytes=5554401. SUM(qty) closed-form check: ids [0,100000) qty=id%100+1 -> 1000 cycles x 5050 = 5050000; ids [0,140000) -> 1400 x 5050 = 7070000 — exact across the hot/cold seam. CLI smoke: status/query/flush on populated dir works (query cat counts 23334/23334/23333 over 140k rows). DataFusion 46 gotchas: UnionExec::new(Vec<Arc<dyn ExecutionPlan>>) infallible but requires >=2 inputs (hot-only served directly when cold empty); TableProvider/TableType/TableProviderFilterPushDown live in datafusion::catalog / datafusion::logical_expr (datafusion-catalog 46 split); MemTable::scan ignores filters; Parquet scan silently drops residual predicate when projection excludes predicate columns (filters passed for pruning AND re-applied via FilterExec); Parquet reader emits Utf8View so schema declares Utf8View for string cols; register_object_store not needed for local dirs. DEVIATION from brief: parquet 54 + arrow via datafusion re-export instead of parquet/arrow 56 — datafusion 46 pins arrow 54.2.1/parquet 54.2.1 and the hot/cold seam crosses RecordBatch types in-process, so 56 is unusable with datafusion 46 (lakehouse-sql-node only gets away with 56 because it never feeds batches to DataFusion in-process)."
+}

@@ -1,0 +1,479 @@
+{
+  "generated_at_utc": "2026-12-28T03:44:27.657976815+00:00",
+  "dataset_label": "synthetic repeating (1000000 rows, 4 files)",
+  "dataset_notes": "user_id drawn from 8 fixed long repeated phrases (skewed); category from 6 values; timestamps rounded to whole seconds",
+  "input_dir": "target/codec-bench-synth-repeating/source-repeating",
+  "source_files": [
+    "events_000.parquet",
+    "events_001.parquet",
+    "events_002.parquet",
+    "events_003.parquet"
+  ],
+  "source_size_bytes": 16364038,
+  "input_schema": "id: Int64, ts: Int64, user_id: Utf8, category: Utf8, value: Float64, qty: Int32",
+  "rows_per_transcode": 1000000,
+  "repeat": 5,
+  "warmup_runs": 1,
+  "batch_size": 65536,
+  "max_row_group_size": 1000000,
+  "max_rows_limit": null,
+  "group_by_sql": "SELECT category, SUM(qty), COUNT(*) FROM events GROUP BY category",
+  "selective_sql": "SELECT category, SUM(qty), COUNT(*) FROM events WHERE category = 'cat-3' GROUP BY category",
+  "uncompressed_file_size_bytes": 16364038,
+  "environment": {
+    "available_cores": 8,
+    "cpu_model": "Intel Core Processor (Broadwell, no TSX, IBRS)",
+    "memory_total_gib": 23.452232360839844,
+    "os": "linux",
+    "arch": "x86_64",
+    "loadavg_1m_at_end": "7.58",
+    "build_profile": "release"
+  },
+  "codecs": [
+    {
+      "codec": "uncompressed",
+      "files": 4,
+      "rows_written": 1000000,
+      "file_size_bytes": 16364038,
+      "compression_ratio": 1.0,
+      "uncompressed_column_bytes": 16341922,
+      "write_all_ms": [
+        562.984287,
+        523.476303,
+        501.31401,
+        482.888052,
+        486.65573
+      ],
+      "write_median_ms": 501.31401,
+      "write_min_ms": 482.888052,
+      "write_max_ms": 562.984287,
+      "group_by": {
+        "name": "group_by",
+        "sql": "SELECT category, SUM(qty), COUNT(*) FROM events GROUP BY category",
+        "warmup_mean_ms": 44.363884,
+        "all_ms": [
+          40.605247999999996,
+          30.956741,
+          24.795569999999998,
+          22.49834,
+          27.346958
+        ],
+        "median_ms": 27.346958,
+        "min_ms": 22.49834,
+        "max_ms": 40.605247999999996,
+        "rows_returned": 6,
+        "canonical_result": [
+          [
+            "cat-0",
+            "1748635",
+            "166675"
+          ],
+          [
+            "cat-1",
+            "1748839",
+            "166469"
+          ],
+          [
+            "cat-2",
+            "1753988",
+            "166865"
+          ],
+          [
+            "cat-3",
+            "1755504",
+            "167264"
+          ],
+          [
+            "cat-4",
+            "1750589",
+            "166385"
+          ],
+          [
+            "cat-5",
+            "1746758",
+            "166342"
+          ]
+        ]
+      },
+      "selective": {
+        "name": "selective",
+        "sql": "SELECT category, SUM(qty), COUNT(*) FROM events WHERE category = 'cat-3' GROUP BY category",
+        "warmup_mean_ms": 24.397128000000002,
+        "all_ms": [
+          27.764969999999998,
+          21.693735,
+          18.180056999999998,
+          19.447626,
+          17.744868
+        ],
+        "median_ms": 19.447626,
+        "min_ms": 17.744868,
+        "max_ms": 27.764969999999998,
+        "rows_returned": 1,
+        "canonical_result": [
+          [
+            "cat-3",
+            "1755504",
+            "167264"
+          ]
+        ]
+      }
+    },
+    {
+      "codec": "snappy",
+      "files": 4,
+      "rows_written": 1000000,
+      "file_size_bytes": 10402150,
+      "compression_ratio": 1.573139975870373,
+      "uncompressed_column_bytes": 16341870,
+      "write_all_ms": [
+        525.608776,
+        524.1885480000001,
+        488.46515800000003,
+        490.411051,
+        520.228745
+      ],
+      "write_median_ms": 520.228745,
+      "write_min_ms": 488.46515800000003,
+      "write_max_ms": 525.608776,
+      "group_by": {
+        "name": "group_by",
+        "sql": "SELECT category, SUM(qty), COUNT(*) FROM events GROUP BY category",
+        "warmup_mean_ms": 39.144651,
+        "all_ms": [
+          35.950546,
+          39.102479,
+          36.976315,
+          33.472487,
+          28.130712
+        ],
+        "median_ms": 35.950546,
+        "min_ms": 28.130712,
+        "max_ms": 39.102479,
+        "rows_returned": 6,
+        "canonical_result": [
+          [
+            "cat-0",
+            "1748635",
+            "166675"
+          ],
+          [
+            "cat-1",
+            "1748839",
+            "166469"
+          ],
+          [
+            "cat-2",
+            "1753988",
+            "166865"
+          ],
+          [
+            "cat-3",
+            "1755504",
+            "167264"
+          ],
+          [
+            "cat-4",
+            "1750589",
+            "166385"
+          ],
+          [
+            "cat-5",
+            "1746758",
+            "166342"
+          ]
+        ]
+      },
+      "selective": {
+        "name": "selective",
+        "sql": "SELECT category, SUM(qty), COUNT(*) FROM events WHERE category = 'cat-3' GROUP BY category",
+        "warmup_mean_ms": 32.992313,
+        "all_ms": [
+          29.491774,
+          28.775589,
+          29.011658999999998,
+          30.692384999999998,
+          27.997638
+        ],
+        "median_ms": 29.011658999999998,
+        "min_ms": 27.997638,
+        "max_ms": 30.692384999999998,
+        "rows_returned": 1,
+        "canonical_result": [
+          [
+            "cat-3",
+            "1755504",
+            "167264"
+          ]
+        ]
+      }
+    },
+    {
+      "codec": "lz4_raw",
+      "files": 4,
+      "rows_written": 1000000,
+      "file_size_bytes": 10382842,
+      "compression_ratio": 1.5760653971234466,
+      "uncompressed_column_bytes": 16341870,
+      "write_all_ms": [
+        570.236228,
+        537.2296279999999,
+        516.584257,
+        508.804947,
+        538.543116
+      ],
+      "write_median_ms": 537.2296279999999,
+      "write_min_ms": 508.804947,
+      "write_max_ms": 570.236228,
+      "group_by": {
+        "name": "group_by",
+        "sql": "SELECT category, SUM(qty), COUNT(*) FROM events GROUP BY category",
+        "warmup_mean_ms": 28.437967,
+        "all_ms": [
+          29.836735,
+          33.761753999999996,
+          32.153777,
+          25.875671,
+          32.183959
+        ],
+        "median_ms": 32.153777,
+        "min_ms": 25.875671,
+        "max_ms": 33.761753999999996,
+        "rows_returned": 6,
+        "canonical_result": [
+          [
+            "cat-0",
+            "1748635",
+            "166675"
+          ],
+          [
+            "cat-1",
+            "1748839",
+            "166469"
+          ],
+          [
+            "cat-2",
+            "1753988",
+            "166865"
+          ],
+          [
+            "cat-3",
+            "1755504",
+            "167264"
+          ],
+          [
+            "cat-4",
+            "1750589",
+            "166385"
+          ],
+          [
+            "cat-5",
+            "1746758",
+            "166342"
+          ]
+        ]
+      },
+      "selective": {
+        "name": "selective",
+        "sql": "SELECT category, SUM(qty), COUNT(*) FROM events WHERE category = 'cat-3' GROUP BY category",
+        "warmup_mean_ms": 30.666702,
+        "all_ms": [
+          28.188178,
+          27.538885999999998,
+          31.392874000000003,
+          26.260731,
+          25.111593000000003
+        ],
+        "median_ms": 27.538885999999998,
+        "min_ms": 25.111593000000003,
+        "max_ms": 31.392874000000003,
+        "rows_returned": 1,
+        "canonical_result": [
+          [
+            "cat-3",
+            "1755504",
+            "167264"
+          ]
+        ]
+      }
+    },
+    {
+      "codec": "zstd1",
+      "files": 4,
+      "rows_written": 1000000,
+      "file_size_bytes": 6044846,
+      "compression_ratio": 2.7071058551367564,
+      "uncompressed_column_bytes": 16341866,
+      "write_all_ms": [
+        583.05658,
+        566.2610890000001,
+        595.064478,
+        606.069362,
+        583.0104379999999
+      ],
+      "write_median_ms": 583.05658,
+      "write_min_ms": 566.2610890000001,
+      "write_max_ms": 606.069362,
+      "group_by": {
+        "name": "group_by",
+        "sql": "SELECT category, SUM(qty), COUNT(*) FROM events GROUP BY category",
+        "warmup_mean_ms": 37.909678,
+        "all_ms": [
+          40.145309,
+          35.311985,
+          37.223089,
+          42.6358,
+          34.472383
+        ],
+        "median_ms": 37.223089,
+        "min_ms": 34.472383,
+        "max_ms": 42.6358,
+        "rows_returned": 6,
+        "canonical_result": [
+          [
+            "cat-0",
+            "1748635",
+            "166675"
+          ],
+          [
+            "cat-1",
+            "1748839",
+            "166469"
+          ],
+          [
+            "cat-2",
+            "1753988",
+            "166865"
+          ],
+          [
+            "cat-3",
+            "1755504",
+            "167264"
+          ],
+          [
+            "cat-4",
+            "1750589",
+            "166385"
+          ],
+          [
+            "cat-5",
+            "1746758",
+            "166342"
+          ]
+        ]
+      },
+      "selective": {
+        "name": "selective",
+        "sql": "SELECT category, SUM(qty), COUNT(*) FROM events WHERE category = 'cat-3' GROUP BY category",
+        "warmup_mean_ms": 37.547895999999994,
+        "all_ms": [
+          35.719979,
+          44.636759,
+          55.862895,
+          48.129633999999996,
+          54.208946
+        ],
+        "median_ms": 48.129633999999996,
+        "min_ms": 35.719979,
+        "max_ms": 55.862895,
+        "rows_returned": 1,
+        "canonical_result": [
+          [
+            "cat-3",
+            "1755504",
+            "167264"
+          ]
+        ]
+      }
+    },
+    {
+      "codec": "zstd9",
+      "files": 4,
+      "rows_written": 1000000,
+      "file_size_bytes": 6077632,
+      "compression_ratio": 2.6925022772027,
+      "uncompressed_column_bytes": 16341866,
+      "write_all_ms": [
+        1357.811816,
+        1260.036167,
+        1317.7637909999999,
+        1279.3479320000001,
+        1311.9559359999998
+      ],
+      "write_median_ms": 1311.9559359999998,
+      "write_min_ms": 1260.036167,
+      "write_max_ms": 1357.811816,
+      "group_by": {
+        "name": "group_by",
+        "sql": "SELECT category, SUM(qty), COUNT(*) FROM events GROUP BY category",
+        "warmup_mean_ms": 37.173439,
+        "all_ms": [
+          46.814217,
+          39.612505,
+          31.695760000000003,
+          35.153785,
+          30.349272
+        ],
+        "median_ms": 35.153785,
+        "min_ms": 30.349272,
+        "max_ms": 46.814217,
+        "rows_returned": 6,
+        "canonical_result": [
+          [
+            "cat-0",
+            "1748635",
+            "166675"
+          ],
+          [
+            "cat-1",
+            "1748839",
+            "166469"
+          ],
+          [
+            "cat-2",
+            "1753988",
+            "166865"
+          ],
+          [
+            "cat-3",
+            "1755504",
+            "167264"
+          ],
+          [
+            "cat-4",
+            "1750589",
+            "166385"
+          ],
+          [
+            "cat-5",
+            "1746758",
+            "166342"
+          ]
+        ]
+      },
+      "selective": {
+        "name": "selective",
+        "sql": "SELECT category, SUM(qty), COUNT(*) FROM events WHERE category = 'cat-3' GROUP BY category",
+        "warmup_mean_ms": 37.422340999999996,
+        "all_ms": [
+          30.322597,
+          30.346712,
+          36.360676,
+          29.622471,
+          34.390532
+        ],
+        "median_ms": 30.346712,
+        "min_ms": 29.622471,
+        "max_ms": 36.360676,
+        "rows_returned": 1,
+        "canonical_result": [
+          [
+            "cat-3",
+            "1755504",
+            "167264"
+          ]
+        ]
+      }
+    }
+  ]
+}

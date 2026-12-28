@@ -1,0 +1,17 @@
+{
+  "id": "transport-protocol-lab",
+  "status": "proven",
+  "taste": [
+    "datafusion-46",
+    "arrow-54",
+    "axum-0.8",
+    "hyper-1",
+    "quinn-0.11",
+    "h3-0.0.8",
+    "h3-quinn-0.0.10",
+    "rcgen",
+    "rustls-0.23",
+    "tokio"
+  ],
+  "notes": "Gates: cargo fmt --check OK; cargo clippy --all-targets -- -D warnings clean (0 warnings); cargo test 7/7 integration tests passed (incl. h3_0rtt_session_resumption_sends_early_data_lookup and h3_untrusted_self_signed_cert_is_rejected); cargo doc --no-deps clean; scripts/quality-gate.sh ok. Measured release bench (loopback, 1,000,000-row MemTable, 66 cells in docs/bench-results.json & docs/PERF.md): connect medians h1 TCP 0.24 ms, h2 prior-knowledge 0.27 ms, h3 cold QUIC handshake 6.51 ms, h3 resumed 1-RTT connect 6.17 ms; connect->lookup cold 8.48 ms, resumed 11.14 ms, 0-RTT 10.88 ms (client early data 12/12, server ZeroRttAccepted 12/12). Tiny conc=16 median TTFB h1 10.09 ms / h2 8.43 ms / h3 7.33 ms. Large (1M rows) buffered Arrow throughput h1 575.6 MB/s (24.38 MB/resp), h2 380.1 MB/s, h3 153.0 MB/s vs buffered JSON h1 134.8 MB/s (18.67 MB/resp), h2 99.9 MB/s, h3 77.7 MB/s. Live OS-process curl 8.18.0 proof: h1 POST & Arrow stream HTTP/1.1, h2 prior-knowledge HTTP/2, h3 GET+POST --http3-only --cacert HTTP/3 all returned exact [[42,1302]] (10-row stream checks row_count=10); SIGINT clean exit codes 0, 0 leftover processes. Gotchas: rustls 0-RTT disabled by custom Ticketer (use default stateful ServerSessionMemoryCache + max_early_data_size=u32::MAX); server Connecting::into_0rtt() stalled h3 open_uni control stream for curl 1-RTT clients \u2014 server uses connecting.await while quinn buffers/delivers 0-RTT early streams; rustls tickets single-use so fresh ticket-minting conn per 0-RTT attempt."
+}

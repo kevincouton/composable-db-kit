@@ -1,0 +1,12 @@
+{
+  "id": "ai-vector-db",
+  "status": "proven",
+  "taste": [
+    "vector-search",
+    "datafusion-46",
+    "arrow-54-in-memory",
+    "brute-force-top-k",
+    "sql-udf-face"
+  ],
+  "notes": "Minimal vector DB: VectorStore seam (InMemoryStore shipped: arrow FixedSizeList<Float32,dim> columns + optional arrow IPC persistence); brute-force squared-L2 top-k; DataFusion 46 scalar UDF l2_distance(vec,[..]) (alias distance) over a MemTable snapshot refreshed per insert. Storage decision 2026-12-23: NO lance release matches datafusion 46's arrow 54 tree (lance >=10 wants arrow ^58 / datafusion ^54; lance 15 wants arrow ^59.2 / df ^55), so dual-treeing was rejected per QUALITY.md rule 1; lance upgrade path documented in README behind the same trait. Verified on Fedora 44 / rust 1.100.1: cargo fmt --check clean (nightly-only rustfmt options degrade gracefully, warnings expected), cargo clippy --all-targets -- -D warnings green, cargo test green (7 tests: planted-neighbor top-k exact order, SQL UDF parity with engine search, alias + WHERE filter, IPC roundtrip, dim-mismatch errors, empty-store SQL, multi-append snapshot), cargo doc --no-deps clean with #![warn(missing_docs)]. Live proof: docs/PERF.md. Deps: datafusion 46, arrow 54 (direct, same tree), tokio, anyhow, clap, rand (seeded PRNG), tracing/tracing-subscriber; dev-deps tempfile. Gotchas found: ScalarValue::List/FixedSizeList are single-field variants in DF46; arrow 54 FileWriter::try_new (no try_new_with_schema); fixed SQL array literals arrive as List(Float64) scalars so the UDF coerces inside invoke (Signature::any(2)) rather than trusting type coercion; MemTable accepts no INSERT so the serve REPL is read-only (documented)."
+}

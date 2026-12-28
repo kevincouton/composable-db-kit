@@ -1,0 +1,46 @@
+[package]
+name = "avro-over-http"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.80"           # MSRV — enforced in CI
+description = "Avro-over-HTTP (axum/tower) over a stateless DataFusion SQL engine — the Kafka/schema-registry taste of the lakehouse-sql-node archetype"
+license = "MIT"
+
+[[bin]]
+name = "avro-over-http"
+path = "src/main.rs"
+
+[dependencies]
+# --- composable seams: engine + storage abstraction ---
+datafusion = { version = "46", features = ["avro"] }   # avro feature: AvroFormat in ListingTables
+object_store = { version = "0.11", features = ["aws"] }
+url = "2"
+# Read-only enforcement parses the AST ourselves (see src/http.rs). The version
+# MUST match the sqlparser bundled inside datafusion 46 — pinned via cargo tree.
+sqlparser = "0.54"
+
+# --- HTTP surface ---
+axum = "0.8"
+tower = { version = "0.5", features = ["limit", "load-shed", "util"] }
+tower-http = { version = "0.6", features = ["timeout", "trace"] }
+
+# --- Avro response encoding (writer schema derived from the Arrow result) ---
+apache-avro = "0.17"            # same major as datafusion 46's avro feature
+
+# --- stdx "batteries included" set ---
+anyhow = "1"                    # error plumbing at app boundary
+clap = { version = "4", features = ["derive", "env"] }   # CLI
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["full"] }
+tracing = "0.1"                 # instrumentation facade (OTel-ready spans)
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+async-trait = "0.1"
+chrono = { version = "0.4", default-features = false, features = ["std", "clock"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["full", "test-util"] }
+tower = { version = "0.5", features = ["limit", "load-shed", "util"] }
+# Local Parquet fixture for network-free integration tests (CI has no services).
+arrow = "54"
+parquet = { version = "54", features = ["arrow"] }

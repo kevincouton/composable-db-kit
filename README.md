@@ -76,18 +76,28 @@ when the workload is OLTP-dominant.
 
 ## Reference implementations (archetype × taste)
 
-Working code lives in [`implementations/`](implementations/README.md) — one proven build plus a
-planned matrix covering the taste/need combinations (pgwire vs Flight SQL vs HTTP+JSON vs
-Avro endpoints, cached vs plain, embedded vs server):
+Working code lives in [`implementations/`](implementations/README.md) — **15 of 15 proven** on myserver
+(every proven impl passed fmt, clippy `-D warnings`, network-free tests, and a recorded live proof with
+measured numbers in its `docs/PERF.md`). Run `bash scripts/quality-gate.sh --all` to verify locally.
 
-- ✅ **`lakehouse-sql-node`** — proven on myserver: DataFusion 46 + object_store over
-  S3-compatible storage, 6M-row Parquet queried end-to-end, 3.5× clustering dividend measured
-  ([PERF.md](implementations/lakehouse-sql-node/docs/PERF.md)), criterion benches, OTel-ready tracing.
-- *(planned)* `pgwire-sql-endpoint` · `flight-sql-endpoint` · `http-json-api` · `avro-over-http` ·
-  `federation-proxy` · `streaming-hybrid` · `lakehouse-cached-node` · `ai-vector-db` ·
-  `local-htap-embedded` · `embedded-analytics-minimal` · `cli-repl`
+**Original archetypes — all proven:** `lakehouse-sql-node` (S3 Parquet + object_store),
+`pgwire-sql-endpoint` (psql simple query over pgwire), `flight-sql-endpoint` (Arrow Flight SQL),
+`http-json-api` (axum HTTP/JSON), `avro-over-http` (Avro binary over HTTP + AvroFormat tables),
+`federation-proxy` (multi-source SQL joins + AST-level row-level security over pgwire),
+`streaming-hybrid` (in-memory hot + Parquet cold with exact cross-seam queries),
+`lakehouse-cached-node` (read-through cache ObjectStore decorator over S3),
+`ai-vector-db` (vector top-k via DataFusion UDF; why lance didn't fit), `local-htap-embedded`
+(fjall KV OLTP + Parquet OLAP mirror), `embedded-analytics-minimal`, and `cli-repl` (rustyline SQL shell).
 
-Interface and pooling guidance for all of them: [`docs/interfaces-and-connection-layers.md`](docs/interfaces-and-connection-layers.md).
+**Storage, compression & transport laboratories:**
+- `parquet-codec-lab` — Parquet compression codecs (uncompressed / snappy / lz4 / zstd-1 / zstd-9): size, write cost, query latency.
+- `storage-format-lab` — Parquet (snappy/zstd/none) vs Avro OCF (null/snappy/deflate) vs Arrow IPC files: columnar vs row decode cost.
+- `transport-protocol-lab` — HTTP/1.1 vs HTTP/2 multiplexing vs HTTP/3 over QUIC (handshake, resumption, latency, throughput).
+
+Interface and pooling guidance: [`docs/interfaces-and-connection-layers.md`](docs/interfaces-and-connection-layers.md).
+Quality rules: [`implementations/QUALITY.md`](implementations/QUALITY.md) · Builder playbook:
+[`implementations/builder-playbook.md`](implementations/builder-playbook.md) · Retrospective:
+[`docs/lessons-learned-from-the-build.md`](docs/lessons-learned-from-the-build.md).
 
 ## sqlparser (sqlparser-rs) vs pg_query — which parser?
 
@@ -109,6 +119,12 @@ docs/building-with-datafusion-and-sqlparser.md ← the 5 seams + incremental bui
 docs/object-storage-native.md                ← ClickHouse-on-S3 case study + how to replicate it
 docs/observability-and-topology.md           ← OTel instrumentation pattern + ScyllaDB/RocksDB/DolphinDB/StarRocks/PeerDB lessons
 docs/interfaces-and-connection-layers.md     ← API variants (pgwire, Flight SQL, HTTP+JSON/IPC/Avro) + pool & threading layers
+docs/lessons-learned-from-the-build.md        ← retrospective: DataFusion 46 gotchas, swarm process & version matrix
+implementations/QUALITY.md                   ← 15 hard rules + quality gates
+scripts/quality-gate.sh / merge_manifest.py / render_matrix.py ← gate & manifest tooling
+docs/lessons-learned-from-the-build.md        ← retrospective: DataFusion 46 gotchas, swarm process & version matrix
+implementations/QUALITY.md                   ← 15 hard rules + quality gates
+scripts/quality-gate.sh / merge_manifest.py / render_matrix.py ← gate & manifest tooling
 implementations/                             ← runnable reference implementations + variation manifest
 catalog/components.json                      ← 18 crates, 9 layers (machine-readable)
 blueprints/archetypes.json                   ← 7 archetypes (machine-readable)
@@ -135,6 +151,28 @@ Keep compute stateless, store Parquet files + a table format (Iceberg/Delta/Lanc
 cache hot chunks on local NVMe, and commit via write-new-file semantics (S3 has no rename/append).
 See [`docs/object-storage-native.md`](docs/object-storage-native.md) — and the proven build in
 [`implementations/lakehouse-sql-node`](implementations/lakehouse-sql-node/README.md).
+
+**Which Parquet compression codec or storage format should I use?**
+Parquet+zstd shrinks files a lot (see `parquet-codec-lab` PERF.md); for layout, columnar formats
+(Parquet, Arrow IPC) beat row formats (Avro OCF) on projected scans by orders of magnitude even when
+Avro compresses slightly smaller (`storage-format-lab` PERF.md). Measure on your own rows.
+
+**When should I serve SQL over HTTP/2 or HTTP/3 (QUIC) instead of HTTP/1.1 or pgwire?**
+HTTP/1.1 keep-alive pools are fine for low-concurrency clients; HTTP/2 multiplexes many streams on one
+connection; HTTP/3 over QUIC cuts cross-stream loss stalls and speeds up reconnects (0-RTT resumption).
+For columnar payloads, serialization (Arrow IPC vs JSON) matters more than transport — numbers in
+`implementations/transport-protocol-lab/docs/PERF.md`.
+
+**Which Parquet compression codec or storage format should I use?**
+Parquet+zstd shrinks files a lot (see `parquet-codec-lab` PERF.md); for layout, columnar formats
+(Parquet, Arrow IPC) beat row formats (Avro OCF) on projected scans by orders of magnitude even when
+Avro compresses slightly smaller (`storage-format-lab` PERF.md). Measure on your own rows.
+
+**When should I serve SQL over HTTP/2 or HTTP/3 (QUIC) instead of HTTP/1.1 or pgwire?**
+HTTP/1.1 keep-alive pools are fine for low-concurrency clients; HTTP/2 multiplexes many streams on one
+connection; HTTP/3 over QUIC cuts cross-stream loss stalls and speeds up reconnects (0-RTT resumption).
+For columnar payloads, serialization (Arrow IPC vs JSON) matters more than transport — numbers in
+`implementations/transport-protocol-lab/docs/PERF.md`.
 
 **What does "sqlparser2" mean?**
 Informal name some communities use for the `sqlparser` crate (Apache sqlparser-rs). This repo uses

@@ -1,0 +1,17 @@
+{
+  "id": "pgwire-sql-endpoint",
+  "status": "proven",
+  "taste": [
+    "datafusion 46",
+    "pgwire 0.29 (simple query protocol; extended protocol honestly rejected)",
+    "arrow 54 (datafusion 46's pin)",
+    "parquet 54",
+    "tokio",
+    "clap",
+    "tracing",
+    "anyhow",
+    "async-trait",
+    "chrono"
+  ],
+  "notes": "Gates on server (Fedora 44, rust 1.100.1): cargo fmt --check clean; cargo clippy --all-targets -- -D warnings clean; cargo test 10 passed / 0 failed network-free; PLUS live loopback: tests/wire_loopback.rs (#[ignore], run with --ignored) drives the real in-process server with the actual psql binary — aggregation + GROUP BY (dictionary-encoded keys) + timestamp display asserted on psql stdout. Fixes applied during integration: (1) arrow/parquet 56→54 (dual-crate-tree E0308 trap — datafusion 46 pins 54); (2) pg_type_for_arrow now unwraps Dictionary(_,value)→value type (GROUP BY keys) and accepts Utf8View; canonical_column casts Dictionary and Utf8View to Utf8 before encoding; (3) engine_test temp dirs made unique per test (pid-only path raced on parallel remove_dir_all); (4) wire_loopback switched to #[tokio::test(flavor=\"multi_thread\")] — a sync psql call blocks the only current-thread worker so accept() never runs (kernel backlog masked it as connect timeout); (5) FILTER (WHERE ...) clause rejected by DF46's sqlparser 0.54 ('Expected end of statement, found: (' — use SUM(CASE WHEN ...)) — a real DataFusion 46 gotcha. pgwire 0.29 gotchas: PlaceholderExtendedQueryHandler panics (unimplemented!) — implement extended handler with a clean error; serve via FlightServiceServer-style factory + process_socket; QueryResponse stream items must be PgWireResult<DataRow> (wrap in Ok)."
+}

@@ -1,0 +1,17 @@
+{
+  "id": "storage-format-lab",
+  "status": "proven",
+  "taste": [
+    "datafusion 46 (avro feature: AvroFormat via ListingTable)",
+    "arrow 54 (ipc feature: FileWriter + FileReader projection pushdown in custom TableProvider)",
+    "parquet 54 (arrow writer: snappy/zstd/none codecs)",
+    "apache-avro 0.17 (snappy feature; Codec Null/Deflate/Snappy OCF writer)",
+    "clap 4 (derive)",
+    "tokio",
+    "serde/serde_json",
+    "tracing",
+    "anyhow",
+    "tempfile (dev-dep)"
+  ],
+  "notes": "Gates on myserver (Fedora 44, rust 1.100.1): quality-gate.sh PASS (fmt, clippy -D warnings, cargo test 3/3 network-free integration tests across all 7 variants with exact aggregates + compression size checks, cargo doc --no-deps clean). Live proven run (release binary, 2,000,000 rows exact slice of 6,000,000-row lakehouse-sql-node reference Parquet, 4 files/variant, 1 warmup + median of 5 runs, target_partitions=8): size MiB / SUM(value) ms / group_by ms: parquet:snappy 46.02 / 16.57 / 63.09; parquet:zstd 29.62 / 31.93 / 90.79; parquet:none 74.70 / 17.13 / 61.01; avro:null 68.79 / 2943.52 / 3675.42; avro:snappy 45.43 / 3053.53 / 3841.98; avro:deflate 36.36 / 3451.35 / 4880.74; ipc:none 98.65 / 35.39 / 134.69. Wide 4-col scan: parquet:none 40.58 ms, ipc:none 44.53 ms vs parquet:snappy 86.09 ms. Avro snappy beat Avro deflate latency; Avro deflate (36.36 MiB) compressed smaller than Parquet snappy (46.02 MiB) but ~200x slower on projected scans (DF46 Avro reader decodes all row fields before projecting). Live CLI `query --format <f> --json` verified exact SUM(qty)=101043614, COUNT(qty)=2000000 across all 7 dirs. Gotchas: DF46 Avro COUNT(*) fails on empty projection (use COUNT(col)); apache-avro snappy feature must be enabled explicitly for Codec::Snappy + DF reader support; Utf8View/Dictionary canonicalized via cast to Utf8. Full tables in docs/PERF.md and docs/bench-results.json."
+}

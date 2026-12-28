@@ -1,0 +1,33 @@
+{
+  "fixture_rows": 100000,
+  "ports": {
+    "h1": 45475,
+    "h2": 45631,
+    "h3": 33825
+  },
+  "curl_versions": {
+    "h1_post": "1.1",
+    "h1_arrow_stream_post": "1.1",
+    "h2_prior_knowledge_post": "2",
+    "h3_get": "3",
+    "h3_post": "3"
+  },
+  "exact_rows_asserted": [
+    [
+      42,
+      1302
+    ]
+  ],
+  "h1_arrow_stream_bytes": 520,
+  "binary_client_checks": {
+    "h1_arrow_stream_expect_10": "{\"body_bytes\":520,\"content_type\":\"application/vnd.apache.arrow.stream\",\"row_count\":10,\"status\":200,\"total_ms\":2.8905760000000003,\"ttfb_ms\":2.754438,\"version\":\"HTTP/1.1\"}",
+    "h2_json_expect_10": "{\"body_bytes\":82,\"content_type\":\"application/json\",\"row_count\":10,\"status\":200,\"total_ms\":3.005495,\"ttfb_ms\":3.004345,\"version\":\"HTTP/2.0\"}",
+    "h3_json_expect_10": "{\"body_bytes\":82,\"content_type\":\"application/json\",\"row_count\":10,\"status\":200,\"total_ms\":3.0095899999999998,\"ttfb_ms\":3.007693,\"version\":\"HTTP/3.0\"}"
+  },
+  "sigint_exit_codes": {
+    "h1": "0",
+    "h2": "0",
+    "h3": "0"
+  },
+  "all_assertions_passed": true
+}

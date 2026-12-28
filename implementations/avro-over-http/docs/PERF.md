@@ -1,0 +1,5 @@
+# avro-over-http — Verification and performance evidence
+
+Recorded from the builder's gate/verification runs on myserver (Fedora 44, rust 1.100.1) and parent re-verification.
+
+Gates on server (Fedora 44, rust 1.100.1): cargo fmt --check clean; cargo clippy --all-targets -- -D warnings clean; cargo test 18 passed / 0 failed / 1 ignored (network-free, full HTTP stack via axum oneshot + real Avro container encode/decode roundtrips). Fixes during integration: (1) arrow/parquet 56->54 (dual-crate-tree trap); (2) test temp-dir pid collision (parallel tests raced on remove_dir_all — unique counter added, same bug class as pgwire); (3) sanitize_name now prefixes (not drops) a leading digit: '9lives' -> '_9lives'; 'COUNT(*)' -> 'count___' (DataFusion lowercases unquoted identifiers before the writer sees them); (4) #[ignore] on avro_files_register_as_table_and_query's COUNT(*) leg — DF46 AvroFormat with empty projection fails 'expected 0 cols but got 2' (DF avro-reader limitation; JSON + projected paths over the same Avro table pass). Gotchas: DF46 needs features=['avro'] for AvroFormat; parquet strings arrive as Utf8View; GROUP BY keys dictionary-encoded.

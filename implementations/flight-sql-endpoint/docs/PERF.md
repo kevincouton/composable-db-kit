@@ -1,0 +1,5 @@
+# flight-sql-endpoint — Verification and performance evidence
+
+Recorded from the builder's gate/verification runs on myserver (Fedora 44, rust 1.100.1) and parent re-verification.
+
+arrow-flight 54.3.1 (flight-sql-experimental feature) chosen over 56: shares the arrow 54 stack with datafusion 46, so RecordBatch streams encode zero-copy; arrow-flight 56 would need a 54<->56 batch bridge. Implemented Flight SQL subset: statement query (GetFlightInfo plans+caches physical plan, DoGet streams IPC via FlightDataEncoderBuilder), GetSqlInfo minimal, permissive no-auth handshake; prepared statements, DoPut, catalogs, transactions unimplemented (honest unimplemented statuses). cargo fmt clean, clippy -D warnings green, cargo test green (network-free). Ignored loopback roundtrip test: cargo test -- --ignored. Verified by parent (2026-12-23): `cargo test -- --ignored` runs tests/ `flight_roundtrip` against a live in-process FlightSqlService on 127.0.0.1 with a real FlightSqlServiceClient -> 1 passed (0.50s). Commands run: cargo fmt --check, clippy --all-targets -D warnings, cargo test (4 passed) + --ignored (1 passed).

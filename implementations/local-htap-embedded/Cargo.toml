@@ -1,0 +1,39 @@
+[package]
+name = "local-htap-embedded"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.80"           # MSRV — enforced in CI
+description = "Embedded HTAP: single-writer OLTP on fjall (LSM KV) + OLAP mirror in Parquet read by DataFusion 46"
+license = "MIT"
+
+[[bin]]
+name = "local-htap-embedded"
+path = "src/main.rs"
+
+[dependencies]
+# --- composable seams: OLTP KV (fjall LSM) + OLAP query engine (DataFusion 46) ---
+datafusion = "46"
+fjall = "3"
+
+# --- arrow/parquet pinned to datafusion 46's tree (54.x). NEVER 56:
+# dual-crate-tree E0308 at the first cross-API call (see implementations/QUALITY.md).
+arrow = "54"
+parquet = { version = "54", features = ["arrow"] }
+
+# --- stdx "batteries included" set ---
+anyhow = "1"                    # error plumbing at app boundary
+clap = { version = "4", features = ["derive", "env"] }   # CLI
+tokio = { version = "1", features = ["full"] }
+tracing = "0.1"                 # instrumentation facade (OTel-ready spans)
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"                # row payload encoding on the KV values
+
+[dev-dependencies]
+tempfile = "3"
+tokio = { version = "1", features = ["full", "test-util"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+debug = true                  # keeps flamegraph symbols cheap to obtain in prod

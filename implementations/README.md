@@ -2,45 +2,86 @@
 
 This directory holds **runnable reference implementations** of the kit's archetypes — the
 `scaffold` command generates a starter; these are the grown-ups, with tests, benchmarks,
-and measured numbers.
+and measured numbers. Every entry below is generated from `manifest.json` by
+`scripts/render_matrix.py`.
 
 ## The matrix
 
-Pick by *need* first (archetype column), then by *taste* (row):
+Status: ✅ **proven** (gates green + live proof recorded in its `docs/PERF.md`) ·
+🧪 **scaffolded** (compiles, gates green, live proof pending) · *(planned)* (specced).
 
-| Need → archetype | Minimal / embedded | CLI | Postgres-wire | Arrow-native | HTTP/Web | Streaming |
-|---|---|---|---|---|---|---|
-| **embedded-analytics** | `embedded-analytics-minimal` *(planned)* | `cli-repl` *(planned)* | — | — | — | — |
-| **lakehouse-sql-node** | `lakehouse-sql-node` ✅ **proven** | — | `pgwire-sql-endpoint` *(planned)* | `flight-sql-endpoint` *(planned)* | `http-json-api` *(planned)* · `avro-over-http` *(planned)* | — |
-| **sql-federation-proxy** | — | — | `federation-proxy` *(planned)* | — | — | — |
-| **hybrid-streaming-db** | — | — | — | — | — | `streaming-hybrid` *(planned)* |
-| **ai-vector-db** | — | — | `ai-vector-db` *(planned)* | — | — | — |
-| **local-htap** | `local-htap-embedded` *(planned)* | — | — | — | — | — |
-| *(any lakehouse, hot data)* | `lakehouse-cached-node` *(planned)* | | | | | |
+### `embedded-analytics`
 
-Status legend: ✅ proven (built, tested, measured on myserver) · *(planned)* (specced in
-[`manifest.json`](manifest.json), not yet built).
+| Implementation | Status | What it varies / demonstrates |
+|---|---|---|
+| [`cli-repl`](cli-repl/README.md) | **proven** ✅ | SQL REPL over local Parquet/CSV with rustyline history/completion; the human-facing taste of embedded-analytics. |
+| [`embedded-analytics-minimal`](embedded-analytics-minimal/README.md) | **proven** ✅ | DuckDB-shaped SQL inside your app: SessionContext + register_parquet, ~100 lines, no CLI/wire protocol. For the 'just query my files' need. |
 
-## Status: proven
+### `lakehouse-sql-node`
 
-### `lakehouse-sql-node` ✅
+| Implementation | Status | What it varies / demonstrates |
+|---|---|---|
+| [`avro-over-http`](avro-over-http/README.md) | **proven** ✅ | Query endpoint returning Avro binary (DataFusion avro feature; apache-avro crate); reads/writes Avro datasets as tables. For Kafka/schema-registry ecosystems. |
+| [`flight-sql-endpoint`](flight-sql-endpoint/README.md) | **proven** ✅ | Arrow Flight SQL endpoint: zero-copy bulk transfer with standard JDBC/ODBC/ADBC drivers on the client side. The machine-to-machine taste. |
+| [`http-json-api`](http-json-api/README.md) | **proven** ✅ | POST /sql -> JSON rows with pagination and tower-based concurrency limits; the web-backend taste. |
+| [`lakehouse-cached-node`](lakehouse-cached-node/README.md) | **proven** ✅ | lakehouse-sql-node + a read-through ObjectStore cache decorator on local NVMe; the measured answer to hot-dataset latency (StarRocks lesson). |
+| [`lakehouse-sql-node`](lakehouse-sql-node/README.md) | **proven** ✅ | Stateless SQL query node over Parquet on S3-compatible storage. Seam chain proven on myserver over SeaweedFS: 6M rows written via object_store PUT and queried over s3://; clustering dividend 3.5x (... |
+| [`parquet-codec-lab`](parquet-codec-lab/README.md) | **proven** ✅ | Compression codec laboratory on Parquet: uncompressed vs snappy vs lz4 vs zstd-1 vs zstd-9 — measures compression ratio, write cost and query latency on the same 6M-row dataset. |
+| [`pgwire-sql-endpoint`](pgwire-sql-endpoint/README.md) | **proven** ✅ | lakehouse-sql-node + pgwire: psql, Metabase, DBeaver connect without a custom driver. Adds dialect-expectation handling (see docs/interfaces-and-connection-layers.md). |
+| [`storage-format-lab`](storage-format-lab/README.md) | **proven** ✅ | Storage format shootout on one DataFusion backend: Parquet (snappy/zstd) vs Avro object container files vs Arrow IPC files — compares on-disk size, compression ratio, and projected vs full scans. |
+| [`transport-protocol-lab`](transport-protocol-lab/README.md) | **proven** ✅ | Transport & connection laboratory: HTTP/1.1 keep-alive/chunked, HTTP/2 multiplexing, and HTTP/3 over QUIC (handshake, resumption, latency, throughput) over one DataFusion backend. |
 
-Stateless SQL query node over Parquet on S3-compatible storage. Built and measured on
-myserver (DataFusion 46 + object_store 0.11 + SeaweedFS): 6M-row Parquet written and
-queried through the full seam chain. Measured numbers — including the 3.5× clustering
-dividend — live in its [PERF.md](lakehouse-sql-node/docs/PERF.md).
+### `sql-federation-proxy`
+
+| Implementation | Status | What it varies / demonstrates |
+|---|---|---|
+| [`federation-proxy`](federation-proxy/README.md) | **proven** ✅ | One Postgres-compatible endpoint over Postgres + Parquet + HTTP APIs; AST rewriting for row-level security and audit before planning. |
+
+### `hybrid-streaming-db`
+
+| Implementation | Status | What it varies / demonstrates |
+|---|---|---|
+| [`streaming-hybrid`](streaming-hybrid/README.md) | **proven** ✅ | DolphinDB-style flush loop: hot Arrow batches queryable in memory, micro Parquet flushes to object storage, one SQL surface over UNION of both. |
+
+### `local-htap`
+
+| Implementation | Status | What it varies / demonstrates |
+|---|---|---|
+| [`local-htap-embedded`](local-htap-embedded/README.md) | **proven** ✅ | ClickHouse-EmbeddedRocksDB pattern: fjall KV as the mutable system of record beside Parquet analytical tables, one process. |
+
+### `ai-vector-db`
+
+| Implementation | Status | What it varies / demonstrates |
+|---|---|---|
+| [`ai-vector-db`](ai-vector-db/README.md) | **proven** ✅ | Lance dataset + vector_distance() UDF exposed through DataFusion; pgwire for LangChain-style tooling. |
+
+**15 proven implementations** out of 15 listed.
+
+## Common commands
 
 ```bash
-cd implementations/lakehouse-sql-node
-cargo test                          # network-free by design
-cargo bench                         # requires an S3-compatible store
+# Run the quality gates (fmt, clippy -D warnings, network-free tests, docs) for one or all impls
+bash scripts/quality-gate.sh implementations/lakehouse-sql-node
+bash scripts/quality-gate.sh --all
+
+# Regenerate manifest from per-implementation fragments + refresh this matrix
+python3 scripts/merge_manifest.py --apply
+python3 scripts/render_matrix.py
+
+# Validate manifest <-> archetype <-> directory integrity (34+ tests, CI-safe)
+python -m unittest discover tests
 ```
 
-## For contributors
+## Contributor rules (short version — read QUALITY.md and builder-playbook.md)
 
-To promote a *(planned)* row to ✅:
+- Never edit `manifest.json` directly for status changes: write `<id>.manifest.fragment.json` in your impl dir and run `scripts/merge_manifest.py --apply`.
+- Direct deps on `arrow`/`parquet` say `"54"` (DataFusion 46's pin). Tests are network-free (live/loopback tests behind `#[ignore]`).
+- `status: "proven"` requires `docs/PERF.md` with measured proof from a real client or real dataset run.
 
-1. `python cli/dbcompose.py scaffold --archetype <id> --name <impl> --path implementations/<id>`
-2. Implement, test (network-free tests only — CI has no object store), measure (PERF.md contract).
-3. Flip `status` to `proven` in `manifest.json` and add the measured proof path.
-4. `python -m unittest discover tests` must stay green — it validates manifest ↔ archetype ↔ directory integrity.
+## Reference
+
+- Quality gates & hard-won rules: [QUALITY.md](QUALITY.md)
+- Builder playbook (which reference impl to copy): [builder-playbook.md](builder-playbook.md)
+- Retrospective & ecosystem compatibility table: [docs/lessons-learned-from-the-build.md](../docs/lessons-learned-from-the-build.md)
+
+Machine-readable index: [`manifest.json`](manifest.json).

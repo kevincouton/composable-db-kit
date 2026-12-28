@@ -1,0 +1,29 @@
+{
+  "id": "lakehouse-cached-node",
+  "status": "proven",
+  "taste": [
+    "datafusion",
+    "object_store",
+    "arrow",
+    "parquet",
+    "async-trait",
+    "bytes",
+    "tokio",
+    "url",
+    "anyhow",
+    "clap",
+    "serde",
+    "tracing",
+    "tracing-subscriber",
+    "futures",
+    "rand",
+    "chrono",
+    "opentelemetry",
+    "opentelemetry-otlp",
+    "opentelemetry_sdk",
+    "tracing-opentelemetry",
+    "criterion",
+    "tempfile"
+  ],
+  "notes": "lakehouse-sql-node + read-through cache ObjectStore decorator (src/cache.rs): exact (path,range) keying at <cache_dir>/<hash(path)>/<start>-<end>, atomic populate (tmp+rename), put/delete/copy/rename/multipart-complete invalidation, AtomicUsize hit/miss/bytes counters, preconditioned reads bypass cache. Gates (scripts/quality-gate.sh, CARGO_BUILD_JOBS=2): fmt ok, clippy -D warnings ok, cargo test ok (9 tests network-free, incl. DataFusion parquet query with zero inner-store requests on warm read), cargo doc ok; direct deps arrow/parquet pinned to 54 per DF46 law. Live proof vs SeaweedFS 127.0.0.1:9000 bucket=lake, dataset s3://lake/events/ (4 files, 6M rows): GROUP BY cold 281.7ms -> warm 80.8ms (hits 30->60, misses 16 unchanged, 16,284 bytes cached); COUNT(*) fresh-process warm 10.8ms with hits=16 misses=0 (disk cache survives restart); WHERE category='cat-3' cold 98.7ms -> warm 19.3ms (~5x). Exact results: 6x1,000,000 GROUP BY, COUNT(*)=6,000,000, predicate=1,000,000. No-cache loopback baseline COUNT(*) 13.2/4.0ms - cache wins on larger fetched bytes, slight overhead on tiny footer-only reads. Numbers in docs/PERF.md."
+}

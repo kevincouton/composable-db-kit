@@ -1,0 +1,55 @@
+[package]
+name = "pgwire-sql-endpoint"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.80"           # MSRV — enforced in CI
+description = "Postgres wire-protocol endpoint over Parquet tables (DataFusion + pgwire), for psql/Metabase/DBeaver"
+license = "MIT"
+
+[[bin]]
+name = "pgwire-sql-endpoint"
+path = "src/main.rs"
+
+[dependencies]
+# --- composable seams: engine + storage abstraction ---
+datafusion = "46"
+object_store = { version = "0.11", features = ["aws"] }
+url = "2"
+
+# --- pgwire: the Postgres wire protocol seam ---
+# 0.29.x is the last 0.2x line; its server API is the `PgWireServerHandlers`
+# factory + `process_socket(socket, None, factory)` shape.
+pgwire = "0.29"
+
+# --- stdx "batteries included" set ---
+anyhow = "1"                    # error plumbing at app boundary
+clap = { version = "4", features = ["derive", "env"] }   # CLI
+tokio = { version = "1", features = ["full"] }
+tracing = "0.1"                 # instrumentation facade (OTel-ready spans)
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+futures = "0.3"
+async-trait = "0.1"
+chrono = { version = "0.4", default-features = false, features = ["std"] }  # TIMESTAMP encoding via postgres-types
+
+# --- datagen-only deps (writing Parquet locally for demos/tests) ---
+arrow = "54"
+parquet = { version = "54", features = ["arrow"] }
+
+# --- observability: OTLP export behind a feature flag ---
+# Off by default so the endpoint always builds; enable with --features otel.
+opentelemetry = { version = "0.28", optional = true }
+opentelemetry-otlp = { version = "0.28", features = ["grpc-tonic"], optional = true }
+opentelemetry_sdk = { version = "0.28", features = ["rt-tokio"], optional = true }
+tracing-opentelemetry = { version = "0.29", optional = true }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["full", "test-util"] }
+
+[features]
+default = []
+otel = ["dep:opentelemetry", "dep:opentelemetry-otlp", "dep:opentelemetry_sdk", "dep:tracing-opentelemetry"]
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+debug = true                  # keeps flamegraph symbols cheap to obtain in prod

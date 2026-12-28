@@ -9,10 +9,30 @@ on:
 
 env:
   CARGO_TERM_COLOR: always
+  CARGO_BUILD_JOBS: 4
 
 jobs:
-  lakehouse-sql-node:
+  gate:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        crate:
+          - implementations/ai-vector-db
+          - implementations/avro-over-http
+          - implementations/cli-repl
+          - implementations/embedded-analytics-minimal
+          - implementations/federation-proxy
+          - implementations/flight-sql-endpoint
+          - implementations/http-json-api
+          - implementations/lakehouse-cached-node
+          - implementations/lakehouse-sql-node
+          - implementations/local-htap-embedded
+          - implementations/parquet-codec-lab
+          - implementations/pgwire-sql-endpoint
+          - implementations/storage-format-lab
+          - implementations/streaming-hybrid
+          - implementations/transport-protocol-lab
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -20,15 +40,16 @@ jobs:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: implementations/lakehouse-sql-node
+          workspaces: ${{ matrix.crate }}
+          key: ${{ matrix.crate }}
       - name: fmt
-        working-directory: implementations/lakehouse-sql-node
-        run: cargo fmt --all -- --check
+        working-directory: ${{ matrix.crate }}
+        run: cargo fmt --check
       - name: clippy
-        working-directory: implementations/lakehouse-sql-node
+        working-directory: ${{ matrix.crate }}
         run: cargo clippy --all-targets -- -D warnings
       - name: test
-        working-directory: implementations/lakehouse-sql-node
+        working-directory: ${{ matrix.crate }}
         run: cargo test
-        # integration test is network-free by design: no object store needed in CI.
-        # benches require an S3-compatible store and run outside CI (docs/PERF.md).
+        # Network-free by design: loopback tests bind 127.0.0.1 ephemeral ports only;
+        # live S3 / psql tests are #[ignore]d and run locally (see PERF.md).

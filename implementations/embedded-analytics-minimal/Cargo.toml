@@ -1,0 +1,23 @@
+[package]
+name = "embedded-analytics-minimal"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.80"           # MSRV — enforced in CI
+description = "SQL analytics inside your application: a thin DataFusion wrapper over local Parquet files. No server, no wire protocol."
+license = "MIT"
+
+[dependencies]
+# The whole taste: datafusion + tokio + anyhow. Nothing else.
+datafusion = "46"
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+anyhow = "1"
+
+[dev-dependencies]
+# Fixture-only: build a small Parquet file in a temp dir for the integration test.
+arrow = "56"
+parquet = { version = "56", features = ["arrow"] }
+tempfile = "3"
+
+[[example]]
+name = "query"
+path = "examples/query.rs"

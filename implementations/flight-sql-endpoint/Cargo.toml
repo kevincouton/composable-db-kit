@@ -1,0 +1,39 @@
+[package]
+name = "flight-sql-endpoint"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.80"           # MSRV — enforced in CI
+description = "Lakehouse SQL node with an Arrow Flight SQL endpoint — off-the-shelf JDBC/ODBC/ADBC clients, bulk Arrow transfer"
+license = "MIT"
+
+[[bin]]
+name = "flight-sql-endpoint"
+path = "src/main.rs"
+
+[dependencies]
+# --- composable seams: engine + storage abstraction ---
+datafusion = "46"
+# arrow-flight 54 shares the arrow 54 stack with datafusion 46, so
+# `flight_data_from_arrow_batch` / `IpcDataGenerator` accept datafusion
+# batches directly. arrow-flight 56 would pull in arrow 56 in parallel and
+# force a 54↔56 batch conversion layer — see docs/PERF-adjacent note in README.
+arrow = { version = "54", features = ["prettyprint"] }
+arrow-flight = { version = "54", features = ["flight-sql-experimental"] }
+tonic = "0.12"                  # same major as arrow-flight 54's gRPC stack
+prost = "0.13"                  # prost::Message for Any encode/decode (matches arrow-flight 54)
+object_store = { version = "0.11", features = ["aws"] }
+url = "2"
+
+# --- stdx "batteries included" set ---
+anyhow = "1"                    # error plumbing at app boundary
+clap = { version = "4", features = ["derive", "env"] }   # CLI
+tokio = { version = "1", features = ["full"] }
+tracing = "0.1"                 # instrumentation facade
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+async-trait = "0.1"
+futures = "0.3"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["full", "test-util"] }
+tokio-stream = { version = "0.1", features = ["net"] }
+tempfile = "3"

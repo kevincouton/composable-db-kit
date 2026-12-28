@@ -1,0 +1,40 @@
+[package]
+name = "streaming-hybrid"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.80"           # MSRV — enforced in CI
+description = "Hybrid streaming table: hot Arrow batches in memory + cold Parquet files, one SQL surface (DataFusion)"
+license = "MIT"
+
+[[bin]]
+name = "streaming-hybrid"
+path = "src/main.rs"
+
+[dependencies]
+# --- composable seams: engine + storage abstraction ---
+datafusion = "46"
+object_store = "0.11"
+url = "2"
+
+# --- stdx "batteries included" set ---
+anyhow = "1"                    # error plumbing at app boundary
+clap = { version = "4", features = ["derive", "env"] }   # CLI
+tokio = { version = "1", features = ["full"] }
+tracing = "0.1"                 # instrumentation facade (OTel-ready spans)
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+futures = "0.3"
+async-trait = "0.1"
+chrono = { version = "0.4", default-features = false, features = ["std", "clock"] }
+
+# --- flush writer: parquet pinned to datafusion 46's arrow (54.x) so batches
+# cross the hot/cold seam in-process; arrow itself is used via datafusion::arrow.
+parquet = { version = "54", features = ["arrow"] }
+
+[dev-dependencies]
+tempfile = "3"
+tokio = { version = "1", features = ["full", "test-util"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+debug = true                  # keeps flamegraph symbols cheap to obtain in prod

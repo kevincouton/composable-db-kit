@@ -1,0 +1,385 @@
+{
+  "source_dir": "/root/composable-db-kit/implementations/lakehouse-sql-node/data",
+  "rows": 2000000,
+  "source_total_rows": 6000000,
+  "files_per_variant": 4,
+  "runs": 5,
+  "warmups": 1,
+  "target_partitions": 8,
+  "size_baseline_label": "parquet:none",
+  "size_baseline_bytes": 78332144,
+  "workloads": [
+    {
+      "id": "projected_sum",
+      "sql": "SELECT SUM(value) FROM events",
+      "description": "Projected single numeric column aggregate (SELECT SUM(value))"
+    },
+    {
+      "id": "group_by_category",
+      "sql": "SELECT category, COUNT(qty) AS n, SUM(value) AS s FROM events GROUP BY category ORDER BY category",
+      "description": "Multi-column aggregation with string GROUP BY key (category + qty + value)"
+    },
+    {
+      "id": "filtered_agg",
+      "sql": "SELECT category, SUM(value) AS s, COUNT(qty) AS n FROM events WHERE value > 500.0 GROUP BY category ORDER BY category",
+      "description": "Filter on numeric value + GROUP BY category (predicate not pushed into IPC scan)"
+    },
+    {
+      "id": "wide_scan",
+      "sql": "SELECT id, ts, value, qty FROM events",
+      "description": "Full-column scan returning four numeric columns (2M rows decoded and collected)"
+    }
+  ],
+  "results": [
+    {
+      "format": "parquet",
+      "codec": "snappy",
+      "label": "parquet:snappy",
+      "dir": "target/storage-format-lab/parquet-snappy",
+      "file_count": 4,
+      "rows": 2000000,
+      "size_bytes": 48250816,
+      "size_mib": 46.01556396484375,
+      "write_secs": 1.08364469,
+      "size_ratio_vs_baseline": 0.6159772161987549,
+      "queries": [
+        {
+          "id": "projected_sum",
+          "sql": "SELECT SUM(value) FROM events",
+          "median_ms": 16.565417,
+          "min_ms": 13.98037,
+          "max_ms": 20.568089,
+          "runs": 5,
+          "result_rows": 1
+        },
+        {
+          "id": "group_by_category",
+          "sql": "SELECT category, COUNT(qty) AS n, SUM(value) AS s FROM events GROUP BY category ORDER BY category",
+          "median_ms": 63.087157000000005,
+          "min_ms": 57.948878,
+          "max_ms": 66.294219,
+          "runs": 5,
+          "result_rows": 6
+        },
+        {
+          "id": "filtered_agg",
+          "sql": "SELECT category, SUM(value) AS s, COUNT(qty) AS n FROM events WHERE value > 500.0 GROUP BY category ORDER BY category",
+          "median_ms": 61.410847999999994,
+          "min_ms": 47.20341,
+          "max_ms": 83.971897,
+          "runs": 5,
+          "result_rows": 6
+        },
+        {
+          "id": "wide_scan",
+          "sql": "SELECT id, ts, value, qty FROM events",
+          "median_ms": 86.08984699999999,
+          "min_ms": 52.694522,
+          "max_ms": 164.313253,
+          "runs": 5,
+          "result_rows": 2000000
+        }
+      ]
+    },
+    {
+      "format": "parquet",
+      "codec": "zstd",
+      "label": "parquet:zstd",
+      "dir": "target/storage-format-lab/parquet-zstd",
+      "file_count": 4,
+      "rows": 2000000,
+      "size_bytes": 31062008,
+      "size_mib": 29.62303924560547,
+      "write_secs": 1.318958193,
+      "size_ratio_vs_baseline": 0.3965422930336236,
+      "queries": [
+        {
+          "id": "projected_sum",
+          "sql": "SELECT SUM(value) FROM events",
+          "median_ms": 31.925956999999997,
+          "min_ms": 26.925756,
+          "max_ms": 35.49326,
+          "runs": 5,
+          "result_rows": 1
+        },
+        {
+          "id": "group_by_category",
+          "sql": "SELECT category, COUNT(qty) AS n, SUM(value) AS s FROM events GROUP BY category ORDER BY category",
+          "median_ms": 90.79356299999999,
+          "min_ms": 80.953698,
+          "max_ms": 99.560936,
+          "runs": 5,
+          "result_rows": 6
+        },
+        {
+          "id": "filtered_agg",
+          "sql": "SELECT category, SUM(value) AS s, COUNT(qty) AS n FROM events WHERE value > 500.0 GROUP BY category ORDER BY category",
+          "median_ms": 90.55694799999999,
+          "min_ms": 65.74910100000001,
+          "max_ms": 107.10301,
+          "runs": 5,
+          "result_rows": 6
+        },
+        {
+          "id": "wide_scan",
+          "sql": "SELECT id, ts, value, qty FROM events",
+          "median_ms": 96.34708,
+          "min_ms": 76.142206,
+          "max_ms": 123.667873,
+          "runs": 5,
+          "result_rows": 2000000
+        }
+      ]
+    },
+    {
+      "format": "parquet",
+      "codec": "none",
+      "label": "parquet:none",
+      "dir": "target/storage-format-lab/parquet-none",
+      "file_count": 4,
+      "rows": 2000000,
+      "size_bytes": 78332144,
+      "size_mib": 74.70335388183594,
+      "write_secs": 0.779117894,
+      "size_ratio_vs_baseline": 1.0,
+      "queries": [
+        {
+          "id": "projected_sum",
+          "sql": "SELECT SUM(value) FROM events",
+          "median_ms": 17.125888,
+          "min_ms": 14.86971,
+          "max_ms": 18.354595,
+          "runs": 5,
+          "result_rows": 1
+        },
+        {
+          "id": "group_by_category",
+          "sql": "SELECT category, COUNT(qty) AS n, SUM(value) AS s FROM events GROUP BY category ORDER BY category",
+          "median_ms": 61.014913,
+          "min_ms": 48.717755000000004,
+          "max_ms": 73.154177,
+          "runs": 5,
+          "result_rows": 6
+        },
+        {
+          "id": "filtered_agg",
+          "sql": "SELECT category, SUM(value) AS s, COUNT(qty) AS n FROM events WHERE value > 500.0 GROUP BY category ORDER BY category",
+          "median_ms": 37.921496999999995,
+          "min_ms": 33.037431,
+          "max_ms": 41.416951,
+          "runs": 5,
+          "result_rows": 6
+        },
+        {
+          "id": "wide_scan",
+          "sql": "SELECT id, ts, value, qty FROM events",
+          "median_ms": 40.582910999999996,
+          "min_ms": 29.693941000000002,
+          "max_ms": 48.813461000000004,
+          "runs": 5,
+          "result_rows": 2000000
+        }
+      ]
+    },
+    {
+      "format": "avro",
+      "codec": "null",
+      "label": "avro:null",
+      "dir": "target/storage-format-lab/avro-null",
+      "file_count": 4,
+      "rows": 2000000,
+      "size_bytes": 72129442,
+      "size_mib": 68.78799629211426,
+      "write_secs": 4.379464894,
+      "size_ratio_vs_baseline": 0.9208153679541824,
+      "queries": [
+        {
+          "id": "projected_sum",
+          "sql": "SELECT SUM(value) FROM events",
+          "median_ms": 2943.519753,
+          "min_ms": 2713.572305,
+          "max_ms": 2954.503651,
+          "runs": 5,
+          "result_rows": 1
+        },
+        {
+          "id": "group_by_category",
+          "sql": "SELECT category, COUNT(qty) AS n, SUM(value) AS s FROM events GROUP BY category ORDER BY category",
+          "median_ms": 3675.415576,
+          "min_ms": 3444.058401,
+          "max_ms": 3822.680606,
+          "runs": 5,
+          "result_rows": 6
+        },
+        {
+          "id": "filtered_agg",
+          "sql": "SELECT category, SUM(value) AS s, COUNT(qty) AS n FROM events WHERE value > 500.0 GROUP BY category ORDER BY category",
+          "median_ms": 3638.667465,
+          "min_ms": 3248.897407,
+          "max_ms": 4102.635324999999,
+          "runs": 5,
+          "result_rows": 6
+        },
+        {
+          "id": "wide_scan",
+          "sql": "SELECT id, ts, value, qty FROM events",
+          "median_ms": 3465.185956,
+          "min_ms": 3312.949932,
+          "max_ms": 3541.35839,
+          "runs": 5,
+          "result_rows": 2000000
+        }
+      ]
+    },
+    {
+      "format": "avro",
+      "codec": "snappy",
+      "label": "avro:snappy",
+      "dir": "target/storage-format-lab/avro-snappy",
+      "file_count": 4,
+      "rows": 2000000,
+      "size_bytes": 47636069,
+      "size_mib": 45.42929553985596,
+      "write_secs": 4.663805712,
+      "size_ratio_vs_baseline": 0.6081292630008953,
+      "queries": [
+        {
+          "id": "projected_sum",
+          "sql": "SELECT SUM(value) FROM events",
+          "median_ms": 3053.529353,
+          "min_ms": 3010.533657,
+          "max_ms": 3480.6443200000003,
+          "runs": 5,
+          "result_rows": 1
+        },
+        {
+          "id": "group_by_category",
+          "sql": "SELECT category, COUNT(qty) AS n, SUM(value) AS s FROM events GROUP BY category ORDER BY category",
+          "median_ms": 3841.981546,
+          "min_ms": 3415.6717080000003,
+          "max_ms": 4133.687403,
+          "runs": 5,
+          "result_rows": 6
+        },
+        {
+          "id": "filtered_agg",
+          "sql": "SELECT category, SUM(value) AS s, COUNT(qty) AS n FROM events WHERE value > 500.0 GROUP BY category ORDER BY category",
+          "median_ms": 3730.645914,
+          "min_ms": 3461.833168,
+          "max_ms": 4068.357635,
+          "runs": 5,
+          "result_rows": 6
+        },
+        {
+          "id": "wide_scan",
+          "sql": "SELECT id, ts, value, qty FROM events",
+          "median_ms": 3715.087881,
+          "min_ms": 3374.734198,
+          "max_ms": 3819.365286,
+          "runs": 5,
+          "result_rows": 2000000
+        }
+      ]
+    },
+    {
+      "format": "avro",
+      "codec": "deflate",
+      "label": "avro:deflate",
+      "dir": "target/storage-format-lab/avro-deflate",
+      "file_count": 4,
+      "rows": 2000000,
+      "size_bytes": 38126520,
+      "size_mib": 36.36028289794922,
+      "write_secs": 10.015496332,
+      "size_ratio_vs_baseline": 0.486728921909759,
+      "queries": [
+        {
+          "id": "projected_sum",
+          "sql": "SELECT SUM(value) FROM events",
+          "median_ms": 3451.35214,
+          "min_ms": 3278.9795860000004,
+          "max_ms": 3939.577109,
+          "runs": 5,
+          "result_rows": 1
+        },
+        {
+          "id": "group_by_category",
+          "sql": "SELECT category, COUNT(qty) AS n, SUM(value) AS s FROM events GROUP BY category ORDER BY category",
+          "median_ms": 4880.740392,
+          "min_ms": 3816.9154660000004,
+          "max_ms": 5054.4753470000005,
+          "runs": 5,
+          "result_rows": 6
+        },
+        {
+          "id": "filtered_agg",
+          "sql": "SELECT category, SUM(value) AS s, COUNT(qty) AS n FROM events WHERE value > 500.0 GROUP BY category ORDER BY category",
+          "median_ms": 4299.290978,
+          "min_ms": 3967.278528,
+          "max_ms": 4670.819959,
+          "runs": 5,
+          "result_rows": 6
+        },
+        {
+          "id": "wide_scan",
+          "sql": "SELECT id, ts, value, qty FROM events",
+          "median_ms": 4300.857685000001,
+          "min_ms": 4002.63468,
+          "max_ms": 4585.752931,
+          "runs": 5,
+          "result_rows": 2000000
+        }
+      ]
+    },
+    {
+      "format": "ipc",
+      "codec": "none",
+      "label": "ipc:none",
+      "dir": "target/storage-format-lab/ipc-none",
+      "file_count": 4,
+      "rows": 2000000,
+      "size_bytes": 103440896,
+      "size_mib": 98.64892578125,
+      "write_secs": 0.220573872,
+      "size_ratio_vs_baseline": 1.3205421263587525,
+      "queries": [
+        {
+          "id": "projected_sum",
+          "sql": "SELECT SUM(value) FROM events",
+          "median_ms": 35.388841,
+          "min_ms": 27.207929,
+          "max_ms": 47.373106,
+          "runs": 5,
+          "result_rows": 1
+        },
+        {
+          "id": "group_by_category",
+          "sql": "SELECT category, COUNT(qty) AS n, SUM(value) AS s FROM events GROUP BY category ORDER BY category",
+          "median_ms": 134.688955,
+          "min_ms": 80.152285,
+          "max_ms": 142.92934400000001,
+          "runs": 5,
+          "result_rows": 6
+        },
+        {
+          "id": "filtered_agg",
+          "sql": "SELECT category, SUM(value) AS s, COUNT(qty) AS n FROM events WHERE value > 500.0 GROUP BY category ORDER BY category",
+          "median_ms": 97.93262299999999,
+          "min_ms": 69.58220499999999,
+          "max_ms": 121.314111,
+          "runs": 5,
+          "result_rows": 6
+        },
+        {
+          "id": "wide_scan",
+          "sql": "SELECT id, ts, value, qty FROM events",
+          "median_ms": 44.531993,
+          "min_ms": 28.842568999999997,
+          "max_ms": 71.54846400000001,
+          "runs": 5,
+          "result_rows": 2000000
+        }
+      ]
+    }
+  ]
+}
