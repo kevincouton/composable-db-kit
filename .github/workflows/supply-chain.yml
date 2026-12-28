@@ -1,0 +1,29 @@
+name: supply-chain
+
+# Supply-chain gate runs on EVERY pull request (ruleset requires check `deny`), not just
+# PRs matching implementation paths — docs/CLI PRs must never wait forever on a missing check.
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths:
+      - "implementations/**/Cargo.toml"
+      - "implementations/**/Cargo.lock"
+      - "implementations/deny.toml"
+      - "scripts/deny-gate.sh"
+      - ".github/workflows/supply-chain.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  deny:
+    name: deny
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deny@0.19.9
+      - name: cargo-deny gate (advisories, licenses, sources, bans)
+        run: bash scripts/deny-gate.sh

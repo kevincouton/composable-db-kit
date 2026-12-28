@@ -1,0 +1,42 @@
+name: pin-freshness
+
+# Non-mutating monthly freshness check: never opens PRs, never edits Cargo.toml/lock.
+# Opens or updates ONE standing GitHub Issue so version bumps stay a deliberate decision.
+on:
+  schedule:
+    - cron: "23 5 1 * *" # 1st of each month at 05:23 UTC
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  report:
+    name: pin-freshness
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Generate freshness report
+        run: |
+          python3 scripts/check_freshness.py --out /tmp/pin-freshness.md
+          cat /tmp/pin-freshness.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Upsert single standing tracking issue (no PRs)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh label create freshness-report --repo "$GITHUB_REPOSITORY" --color "d29922" \
+            --description "Monthly read-only dependency freshness report" 2>/dev/null || true
+          TITLE="Monthly pin & dependency freshness report"
+          EXISTING=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --label freshness-report \
+            --limit 20 --json number,title --jq "[.[] | select(.title == \"$TITLE\")][0].number // empty")
+          if [ -n "$EXISTING" ]; then
+            gh issue edit "$EXISTING" --repo "$GITHUB_REPOSITORY" --body-file /tmp/pin-freshness.md
+            echo "Updated existing freshness issue #$EXISTING"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" \
+              --label freshness-report --body-file /tmp/pin-freshness.md
+          fi

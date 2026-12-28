@@ -66,6 +66,9 @@ bash scripts/deny-gate.sh --offline    # reuse cached RustSec DB, no network fet
 - Dependabot (`.github/dependabot.yml`): scheduled version-update PRs are **off** (`open-pull-requests-limit: 0`)
   so DataFusion 46 / Arrow 54 pins are not churned. Security-fix PRs remain enabled; close non-security
   bumps that cross the pinned stack and prefer minimum-version patches.
+- Supply-chain CI (`.github/workflows/supply-chain.yml`, job `deny`) runs on **every** PR — never path-filter a required check.
+- Pin policy & monthly non-PR freshness check: `docs/version-and-pin-policy.md`, `scripts/check_freshness.py`, and
+  `.github/workflows/pin-freshness.yml` (upserts one `freshness-report` issue on the 1st of each month; never opens PRs).
 - Python/site CI (`.github/workflows/kit-tests.yml`) runs on changes to `cli/`, `catalog/`, `blueprints/`,
   `tests/`, `tools/`, `implementations/manifest.json`, `docs/index.html`, or `scripts/deny-gate.sh`.
   If you edit `catalog/`, `blueprints/`, or `implementations/manifest.json`, run `python3 tools/generate_site.py`
