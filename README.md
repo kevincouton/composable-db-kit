@@ -12,6 +12,14 @@ on top of composable open-source Rust crates. It answers three questions in orde
 
 **Live explorer & FAQ:** <https://kevincouton.github.io/composable-db-kit/> · **Agent/LLM index:** [`llms.txt`](llms.txt)
 
+## Version pinning & intentional upgrades
+
+These reference crates pin known-good stack generations (e.g. DataFusion 46 ↔ Arrow 54) on purpose.
+Scheduled Dependabot version PRs are disabled; security-fix PRs stay enabled; a monthly read-only
+GitHub Actions job posts **one** tracking issue (never a PR) summarizing drift:
+[`docs/version-and-pin-policy.md`](docs/version-and-pin-policy.md) ·
+[Freshness issues](https://github.com/kevincouton/composable-db-kit/labels/freshness-report).
+
 ## Why not just use DuckDB / ClickHouse / Postgres?
 
 Because sometimes the differentiation lives in the query layer — a custom data source, a new

@@ -13,6 +13,7 @@ on:
       - "docs/index.html"
       - "llms.txt"
       - "scripts/deny-gate.sh"
+      - "scripts/check_freshness.py"
       - ".github/workflows/kit-tests.yml"
   pull_request:
 
