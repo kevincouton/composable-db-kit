@@ -29,5 +29,11 @@ updates:
     open-pull-requests-limit: 0
     labels:
       - "dependencies"
+    groups:
+      opentelemetry-security:
+        applies-to: security-updates
+        patterns:
+          - "opentelemetry*"
+          - "tracing-opentelemetry"
     commit-message:
       prefix: "chore(deps)"

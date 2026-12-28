@@ -23,6 +23,7 @@ for d in "${dirs[@]}"; do
     (cd "$d" || exit 1
      cargo fmt --check >/dev/null 2>&1 || { echo "  FAIL fmt"; exit 1; }
      cargo clippy --all-targets -- -D warnings >/dev/null 2>&1 || { echo "  FAIL clippy"; exit 1; }
+     cargo check --all-targets --all-features >/dev/null 2>&1 || { echo "  FAIL check --all-features"; exit 1; }
      cargo test >/dev/null 2>&1 || { echo "  FAIL test"; exit 1; }
      cargo doc --no-deps >/dev/null 2>&1 || { echo "  FAIL doc"; exit 1; }
      echo "  ok"
