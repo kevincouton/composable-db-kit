@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 use anyhow::{bail, Context, Result};
 use arrow::util::pretty::pretty_format_batches;
 use ballista_distributed_sql::cluster::ClusterHandle;
-use ballista_distributed_sql::dataset::{write_dataset, DatasetSpec};
+use ballista_distributed_sql::dataset::{events_schema, write_dataset, DatasetSpec};
 use ballista_distributed_sql::query::{
     local_context, register_events, run_timed, summarize_ms, BENCHMARK_SQL,
 };
@@ -237,13 +237,12 @@ async fn run_demo(executors: usize, rows_per_file: u64) -> Result<()> {
         local_result.elapsed.as_secs_f64() * 1_000.0,
         remote_result.elapsed.as_secs_f64() * 1_000.0
     );
-    let df = remote
-        .sql(&format!(
-            "SELECT region, category, event_count, revenue_cents FROM ({BENCHMARK_SQL}) LIMIT 12"
-        ))
-        .await?;
-    let batches = df.collect().await?;
-    println!("{}", pretty_format_batches(&batches)?);
+    let preview_sql =
+        "SELECT region, category, event_count, revenue_cents FROM events ORDER BY region, category";
+    let batches = remote.sql(preview_sql).await?.collect().await?;
+    let full = arrow::compute::concat_batches(&events_schema(), &batches)?;
+    let preview = full.slice(0, 12);
+    println!("{}", pretty_format_batches(&[preview])?);
     drop(cluster);
     println!("Cluster processes terminated and reaped.");
     Ok(())
