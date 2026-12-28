@@ -41,9 +41,8 @@ pub fn init_tracing(json: bool) -> Result<()> {
 
 /// OTLP layer. Only compiled in with `--features otel`.
 #[cfg(feature = "otel")]
-fn otel_layer<S>() -> Option<
-    tracing_opentelemetry::OpenTelemetryLayer<S, opentelemetry_sdk::trace::SdkTracer>,
->
+fn otel_layer<S>(
+) -> Option<tracing_opentelemetry::OpenTelemetryLayer<S, opentelemetry_sdk::trace::SdkTracer>>
 where
     S: tracing::Subscriber + for<'span> tracing_subscriber::registry::LookupSpan<'span>,
 {
