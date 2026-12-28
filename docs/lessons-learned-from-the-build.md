@@ -199,3 +199,42 @@ failed **all 15** — proof that clippy-clean code is not the same as supply-cha
   were removed (defaults are deny), `unmaintained` takes a scope enum
   (`all`/`workspace`/`transitive`/`none`), and it is invoked per crate via
   `--manifest-path` with a shared `--config`.
+
+---
+
+## 5. Addendum — 2026-12-28 (14 more variants, supply-chain gate, storage & transport labs)
+
+The wave that took `implementations/` from a handful of proofs to 15 proven crates plus
+`parquet-codec-lab`, `storage-format-lab`, and `transport-protocol-lab` (HTTP/1.1 vs HTTP/2 vs
+HTTP/3 over QUIC) mostly *confirmed* section 2 — and added four new lessons:
+
+1. **Toolchain drift on the server vs CI is a real reproducibility bug.** Server rustfmt/clippy
+   and GitHub runner stable drifted far enough to disagree on formatting, causing CI failures on
+   code that passed locally. Pinning `dtolnay/rust-toolchain` to exact version `1.100.1` in
+   `.github/workflows/implementations.yml` (commit `e68f1d4`) made local and CI formatting match.
+   Same principle as locking crate versions: pin your linter, not just your dependencies.
+2. **cargo-deny moved `--config` between 0.19 and 0.20+ — a classic false fix.** On myserver,
+   cargo-deny is `0.22.3`, where `--config` and `--offline` are global flags before `check`.
+   CI pins `cargo-deny@0.19.9`, where `check -c <path>` is required and global `-c` means
+   `--color`. An uncommitted local edit that switched the script to the 0.22 syntax made local
+   pass and would have broken CI (and vice versa). `scripts/deny-gate.sh` now parses
+   `cargo deny --version` and branches on `<0.20` vs `>=0.20` — tested green on all 15 crates
+   against *both* real binaries before committing. Never "fix" a CLI flag without testing the
+   exact version CI runs.
+3. **Temp-dir races still slip into new tests.** `http-json-api` passed on one run and hit
+   parallel fixture collisions on another; commit `e68f1d4` isolated its test temp dirs and
+   touched up test/runtime edge cases in `lakehouse-sql-node` and `streaming-hybrid`.
+   Tempdir uniqueness belongs in the skeleton template, not left to each builder to remember.
+4. **Supply-chain ignores are a maintenance liability, not a one-time checkbox.** `cargo-deny`
+   emits `advisory-not-detected` warnings when an ignored advisory no longer matches any crate
+   (e.g. after a lockfile refresh). Keep those warnings visible in review and prune stale
+   ignore IDs; every ignore in `implementations/deny.toml` has a written mitigation and exit
+   condition so future bumps know what to re-check.
+5. **CI path filters hid the Python and catalog half of the repo.** Until 2026-12-28,
+   `implementations.yml` only triggered on `implementations/**`, so edits to `cli/dbcompose.py`,
+   `catalog/components.json`, or `blueprints/archetypes.json` could merge with zero CI runs.
+   Added `.github/workflows/kit-tests.yml` (check name `kit-tests`) to run the 39 Python tests,
+   verify `docs/data.json` and `llms.txt` are regenerated and not drifted, and parse all JSON-LD
+   blocks in `docs/index.html`. Also: the Pages site itself drifted for 10 days because nobody
+   re-ran `tools/generate_site.py` after adding implementations — deriving the site from all
+   three JSON sources fixes the root cause.

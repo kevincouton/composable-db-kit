@@ -3,8 +3,29 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>composable-db-kit — decide first, then assemble your database</title>
-<meta name="description" content="Decision framework and scaffolding CLI for building your own database from Apache DataFusion, sqlparser-rs and 16 other composable Rust crates. Browse the 7 archetypes and the 18-crate catalog.">
+<title>composable-db-kit — build your own database on DataFusion &amp; sqlparser-rs</title>
+<meta name="description" content="Decide which database problem to solve, then assemble it from Apache DataFusion, sqlparser-rs and 16 more crates. Diagnostic CLI, 7 archetypes, 15 proven Rust implementations, storage & HTTP/3 QUIC benchmarks.">
+<link rel="canonical" href="https://kevincouton.github.io/composable-db-kit/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="composable-db-kit — decide first, then assemble your database">
+<meta property="og:description" content="Diagnostic CLI + 7 archetype blueprints + 15 proven Rust database variants on DataFusion, sqlparser-rs, S3, pgwire, Arrow Flight, Avro, and HTTP/3 QUIC.">
+<meta property="og:url" content="https://kevincouton.github.io/composable-db-kit/">
+<meta property="og:image" content="https://opengraph.githubassets.com/1/kevincouton/composable-db-kit">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="text/plain" href="llms.txt" title="llms.txt">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareSourceCode","name":"composable-db-kit","description":"Decision framework, diagnostic CLI, and 15 proven Rust reference implementations for building composable databases on Apache DataFusion, sqlparser-rs, Arrow, and object storage.","codeRepository":"https://github.com/kevincouton/composable-db-kit","url":"https://kevincouton.github.io/composable-db-kit/","license":"https://opensource.org/licenses/MIT","programmingLanguage":[{"@type":"ComputerLanguage","name":"Rust"},{"@type":"ComputerLanguage","name":"Python"}],"version":"0.2.0","author":{"@type":"Person","name":"Kevin Couton","url":"https://github.com/kevincouton"},"keywords":"Apache DataFusion, sqlparser-rs, Rust database, S3 native database, lakehouse, pgwire, Arrow Flight, object_store, composable database"}
+</script>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
+{"@type":"Question","name":"When should I build a custom database on DataFusion instead of using DuckDB, ClickHouse, or PostgreSQL?","acceptedAnswer":{"@type":"Answer","text":"Build only when your differentiation lives in the query or data-access layer: a custom data source, a novel index type, a domain-specific optimizer rule, or SQL over a proprietary storage layout. For general analytics use DuckDB, ClickHouse, or a lakehouse engine; for OLTP point reads and writes use PostgreSQL (or redb/fjall embedded). composable-db-kit's 5-axis diagnostic encodes this build-vs-adopt gate."}},
+{"@type":"Question","name":"How do I make a database S3-native like ClickHouse on S3?","acceptedAnswer":{"@type":"Answer","text":"Keep compute stateless and store table data in S3 through Rust's object_store crate: immutable Parquet (or Vortex/Lance) files, a manifest or Iceberg/Delta table format for snapshots, local NVMe caching for hot data, and compaction jobs that write new files rather than appending. Because S3 GET latency is 50–100 ms and objects cannot be appended in place, keep sub-second hot state in memory or a local KV store and batch flushes to object storage."}},
+{"@type":"Question","name":"Should I use sqlparser-rs or pg_query for SQL parsing?","acceptedAnswer":{"@type":"Answer","text":"Use sqlparser-rs (the Rust crate sqlparser, sometimes called sqlparser2 in search queries) when you want a pure-Rust parser with dialects (Postgres, MySQL, ClickHouse, Generic) that integrates cleanly with DataFusion's SQL planner. Use pg_query (libpg_query bindings) when you must match PostgreSQL grammar and AST behavior exactly, including obscure Postgres-only syntax and rule semantics."}},
+{"@type":"Question","name":"Which database archetypes in composable-db-kit have proven Rust implementations?","acceptedAnswer":{"@type":"Answer","text":"Six of the seven archetypes have proven Rust implementations: lakehouse-sql-node (9 variants), embedded-analytics (2 variants), sql-federation-proxy, hybrid-streaming-db, local-htap, and ai-vector-db (1 each). The remaining archetype, distributed-analytics, is intentionally marked as having 0 proven in-repo variants rather than presenting unbuilt code as proven."}},
+{"@type":"Question","name":"What interfaces and transports can I expose from a DataFusion database?","acceptedAnswer":{"@type":"Answer","text":"You can expose SQL over Postgres wire protocol via pgwire, Arrow Flight SQL over gRPC/tonic, or HTTP/1.1, HTTP/2, and HTTP/3 over QUIC via axum/quinn returning JSON, Arrow IPC, or Avro payloads. composable-db-kit includes runnable examples and benchmarks comparing transport latency, connection pooling, and threading-pool management."}},
+{"@type":"Question","name":"How do I scaffold and test a starter database with composable-db-kit?","acceptedAnswer":{"@type":"Answer","text":"Run python cli/dbcompose.py diagnose to pick an archetype (or get an honest adopt recommendation), inspect blocks with python cli/dbcompose.py blueprints <archetype>, and generate a Rust project with python cli/dbcompose.py scaffold --archetype <archetype> --name mydb. Reference implementations are gated by cargo fmt, clippy with -D warnings, network-free tests, and cargo-deny supply-chain checks."}}
+]}
+</script>
 <style>
   :root {
     --bg: #0d1117; --panel: #161b22; --border: #2d333b; --text: #e6edf3;
@@ -17,18 +38,18 @@
   a { color: var(--accent2); text-decoration: none; }
   a:hover { text-decoration: underline; }
   header { padding: 28px 20px 8px; max-width: 1100px; margin: 0 auto; }
-  h1 { font-size: 24px; margin: 0 0 4px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
   h1 code { color: var(--accent); }
-  .tagline { color: var(--dim); margin: 0 0 6px; max-width: 820px; }
+  .tagline { color: var(--dim); margin: 0 0 6px; max-width: 860px; }
   .seams { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px;
            color: var(--dim); background: var(--panel); border: 1px solid var(--border);
            border-radius: 8px; padding: 10px 12px; margin: 14px 0 0; overflow-x: auto; white-space: nowrap; }
   main { max-width: 1100px; margin: 0 auto; padding: 14px 20px 60px; }
-  h2 { font-size: 19px; margin: 30px 0 4px; }
+  h2 { font-size: 20px; margin: 34px 0 4px; }
   .sub { color: var(--dim); font-size: 13.5px; margin: 0 0 14px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 12px; }
   .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
-  .card h3 { margin: 0 0 4px; font-size: 15.5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .card h3 { margin: 0 0 6px; font-size: 15.5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
   .card h3 a { color: var(--text); }
   .oneline { color: var(--dim); font-size: 13.5px; margin: 0 0 10px; }
   .diff { font-size: 11px; border-radius: 4px; padding: 2px 7px; border: 1px solid var(--border);
@@ -40,23 +61,33 @@
   .lbl { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); margin: 8px 0 2px; }
   .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
   .chip { font-size: 11.5px; border-radius: 999px; padding: 2px 9px; background: var(--chip);
-          border: 1px solid var(--border); color: var(--dim); }
+          border: 1px solid var(--border); color: var(--dim); cursor: pointer; }
+  .chip:hover { border-color: var(--accent2); color: var(--text); }
   .controls { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;
               background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
-  #q { flex: 1 1 220px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+  #q, #iq { flex: 1 1 220px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
        color: var(--text); padding: 9px 12px; font-size: 15px; }
   select { background: var(--bg); border: 1px solid var(--border); color: var(--text);
-           border-radius: 8px; padding: 9px 10px; font-size: 14px; }
+           border-radius: 8px; padding: 9px 10px; font-size: 14px; max-width: 100%; }
   .crate { display: flex; flex-direction: column; gap: 5px; }
   .crate .head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-  .crate .head h3 { font-size: 15px; }
   .badge { font-size: 11px; border-radius: 4px; padding: 1px 7px; border: 1px solid var(--border); }
   .badge.mat-high { color: var(--green); }
   .badge.mat-medium { color: var(--accent); }
   .badge.lay { color: var(--accent2); }
+  .badge.ok { color: var(--green); border-color: #2ea04344; }
   .role { color: var(--dim); font-size: 13.5px; }
   .notes { color: var(--dim); font-size: 12.5px; font-style: italic; }
-  #count { color: var(--dim); font-size: 13px; margin: 0 2px 10px; }
+  #count, #icount { color: var(--dim); font-size: 13px; margin: 0 2px 10px; }
+  .links { margin-top: 10px; font-size: 13px; display: flex; gap: 14px; flex-wrap: wrap; }
+  .quickstart { background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+                padding: 12px 14px; font: 12.5px/1.65 ui-monospace, SFMono-Regular, Menlo, monospace;
+                overflow-x: auto; white-space: pre; color: var(--text); margin-top: 12px; }
+  details { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; margin: 8px 0; padding: 10px 14px; }
+  summary { cursor: pointer; font-weight: 600; font-size: 14.5px; }
+  details p { color: var(--dim); margin: 8px 0 2px; font-size: 14px; }
+  .banner { border: 1px solid #2ea04355; background: #161b22; border-left: 3px solid var(--green);
+            border-radius: 8px; padding: 10px 14px; font-size: 13.5px; color: var(--dim); margin: 12px 0; }
   footer { max-width: 1100px; margin: 0 auto; padding: 0 20px 40px; color: var(--dim); font-size: 13px; }
 </style>
 </head>
@@ -65,30 +96,80 @@
   <h1><code>composable-db-kit</code></h1>
   <p class="tagline">Decide which database problem you are solving first — then assemble it from
   Apache DataFusion, sqlparser-rs and friends instead of building it from scratch.
-  Archetypes and crate catalog generated from the repo's machine-readable source of truth.
-  <a href="https://github.com/kevincouton/composable-db-kit">GitHub →</a></p>
+  <a href="https://github.com/kevincouton/composable-db-kit">GitHub</a> ·
+  <a href="llms.txt">llms.txt</a> ·
+  <a href="https://github.com/kevincouton/composable-db-kit/releases/tag/v0.2.0">Release v0.2.0</a></p>
   <div class="seams">SQL text → sqlparser-rs → DataFusion → TableProvider → object_store / KV → pgwire / arrow-flight</div>
 </header>
 <main>
+  <h2>Quick start (3 commands)</h2>
+  <p class="sub">Python 3.9+ for the CLI; Rust toolchain for the generated project and reference variants.</p>
+  <div class="quickstart">python cli/dbcompose.py diagnose --access analytics --mutability append-only --gravity object-store --scale tb --interface pgwire
+python cli/dbcompose.py blueprints lakehouse-sql-node
+python cli/dbcompose.py scaffold --archetype lakehouse-sql-node --name mydb &amp;&amp; cd mydb &amp;&amp; cargo build</div>
+
+  <h2>15 proven Rust reference implementations</h2>
+  <p class="sub">Real code in <code>implementations/</code>, each passing rustfmt, clippy <code>-D warnings</code>, network-free tests,
+  and a recorded live benchmark. Click a card's code or PERF.md links to inspect it on GitHub.</p>
+  <div class="banner">Coverage: 6 of 7 archetypes have proven variants. <code>distributed-analytics</code> has 0 proven variants today —
+  we mark that gap explicitly instead of showing unbuilt scaffolds as proven. Special labs include
+  <code>parquet-codec-lab</code>, <code>storage-format-lab</code> (Parquet vs Avro OCF vs Arrow IPC + codecs), and
+  <code>transport-protocol-lab</code> (HTTP/1.1 vs HTTP/2 vs HTTP/3 over QUIC).</div>
+  <div class="controls">
+    <input id="iq" type="search" placeholder="Filter by taste or stack — e.g. “quic”, “avro”, “lance”, “rocksdb”, “pgwire”…" autocomplete="off">
+    <select id="iarch"><option value="">All archetypes (15 variants)</option></select>
+  </div>
+  <div id="icount"></div>
+  <div class="grid" id="impls"></div>
+
   <h2>The seven archetypes</h2>
-  <p class="sub">Each ships with when-to-choose and when-not-to-choose guidance — including honest "adopt instead" verdicts.</p>
+  <p class="sub">Each ships with when-to-choose and when-not-to-choose guidance — including honest "adopt Postgres / DuckDB instead" verdicts.</p>
   <div class="grid" id="arch"></div>
 
   <h2>Crate catalog</h2>
   <p class="sub" id="catsub"></p>
   <div class="controls">
-    <input id="q" type="search" placeholder="Search crates — e.g. &#8220;iceberg&#8221;, &#8220;vector&#8221;, &#8220;postgres&#8221;" autocomplete="off">
+    <input id="q" type="search" placeholder="Search crates — e.g. “iceberg”, “vector”, “postgres”, “redb”" autocomplete="off">
     <select id="layer"><option value="">All layers</option></select>
   </div>
   <div id="count"></div>
   <div class="grid" id="crates"></div>
+
+  <h2>FAQ — building your own database</h2>
+  <p class="sub">Short, direct answers (also published as structured FAQPage data for search and answer engines).</p>
+  <details open>
+    <summary>When should I build a custom database on DataFusion instead of using DuckDB, ClickHouse, or PostgreSQL?</summary>
+    <p>Build only when your differentiation lives in the query or data-access layer: a custom data source, a novel index type, a domain-specific optimizer rule, or SQL over a proprietary storage layout. For general analytics use DuckDB, ClickHouse, or a lakehouse engine; for OLTP point reads and writes use PostgreSQL (or redb/fjall embedded). composable-db-kit's 5-axis diagnostic encodes this build-vs-adopt gate.</p>
+  </details>
+  <details>
+    <summary>How do I make a database S3-native like ClickHouse on S3?</summary>
+    <p>Keep compute stateless and store table data in S3 through Rust's object_store crate: immutable Parquet (or Vortex/Lance) files, a manifest or Iceberg/Delta table format for snapshots, local NVMe caching for hot data, and compaction jobs that write new files rather than appending. Because S3 GET latency is 50–100 ms and objects cannot be appended in place, keep sub-second hot state in memory or a local KV store and batch flushes to object storage.</p>
+  </details>
+  <details>
+    <summary>Should I use sqlparser-rs or pg_query for SQL parsing?</summary>
+    <p>Use sqlparser-rs (the Rust crate sqlparser, sometimes called sqlparser2 in search queries) when you want a pure-Rust parser with dialects (Postgres, MySQL, ClickHouse, Generic) that integrates cleanly with DataFusion's SQL planner. Use pg_query (libpg_query bindings) when you must match PostgreSQL grammar and AST behavior exactly, including obscure Postgres-only syntax and rule semantics.</p>
+  </details>
+  <details>
+    <summary>Which database archetypes in composable-db-kit have proven Rust implementations?</summary>
+    <p>Six of the seven archetypes have proven Rust implementations: lakehouse-sql-node (9 variants), embedded-analytics (2 variants), sql-federation-proxy, hybrid-streaming-db, local-htap, and ai-vector-db (1 each). The remaining archetype, distributed-analytics, is intentionally marked as having 0 proven in-repo variants rather than presenting unbuilt code as proven.</p>
+  </details>
+  <details>
+    <summary>What interfaces and transports can I expose from a DataFusion database?</summary>
+    <p>You can expose SQL over Postgres wire protocol via pgwire, Arrow Flight SQL over gRPC/tonic, or HTTP/1.1, HTTP/2, and HTTP/3 over QUIC via axum/quinn returning JSON, Arrow IPC, or Avro payloads. composable-db-kit includes runnable examples and benchmarks comparing transport latency, connection pooling, and threading-pool management.</p>
+  </details>
+  <details>
+    <summary>How do I scaffold and test a starter database with composable-db-kit?</summary>
+    <p>Run python cli/dbcompose.py diagnose to pick an archetype (or get an honest adopt recommendation), inspect blocks with python cli/dbcompose.py blueprints &lt;archetype&gt;, and generate a Rust project with python cli/dbcompose.py scaffold --archetype &lt;archetype&gt; --name mydb. Reference implementations are gated by cargo fmt, clippy with -D warnings, network-free tests, and cargo-deny supply-chain checks.</p>
+  </details>
 </main>
 <footer>
-  Generated from <code>catalog/components.json</code> + <code>blueprints/archetypes.json</code>
-  by <code>tools/generate_site.py</code>. <span id="gen"></span> · MIT.
+  Generated from <code>catalog/components.json</code> + <code>blueprints/archetypes.json</code> +
+  <code>implementations/manifest.json</code> by <code>tools/generate_site.py</code>.
+  <span id="gen"></span> · MIT · <a href="llms.txt">llms.txt</a>
 </footer>
 <script>
-function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+const REPO = "https://github.com/kevincouton/composable-db-kit";
+function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
 let D = null;
 fetch("data.json").then(r=>r.json()).then(d=>{
   D = d;
@@ -97,20 +178,68 @@ fetch("data.json").then(r=>r.json()).then(d=>{
     d.components.length + " crates in " + Object.keys(d.layers).length + " layers — every seam is a trait boundary.";
   const sel = document.getElementById("layer");
   Object.entries(d.layers).forEach(([id, desc]) => sel.add(new Option(id.replace(/_/g," "), id)));
+  const isel = document.getElementById("iarch");
+  d.archetypes.forEach(a=>{
+    const n = d.implementations.filter(i=>i.archetype===a.id).length;
+    isel.add(new Option(a.id + " (" + n + ")", a.id));
+  });
   renderArch();
+  renderImpls();
   renderCrates();
 });
 function renderArch(){
+  const counts = {};
+  D.implementations.forEach(i=>{counts[i.archetype]=(counts[i.archetype]||0)+1;});
   document.getElementById("arch").innerHTML = D.archetypes.map(a=>`
     <div class="card">
       <span class="diff">${esc(a.starter_difficulty || "")}</span>
       <h3>${esc(a.id)}</h3>
       <p class="oneline">${esc(a.one_liner)}</p>
+      <div class="lbl">${counts[a.id]||0} proven variant(s) in repo · <a href="#" data-archjump="${esc(a.id)}">filter above ↑</a></div>
       <div class="lbl">When to choose</div>
-      <ul class="choose">${a.when_to_choose.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
+      <ul class="choose">${(a.when_to_choose||[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
       <div class="lbl">When not to choose</div>
-      <ul class="choose not">${a.when_not_to_choose.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
-      <div class="chips">${Object.keys(a.layers||{}).map(l=>`<span class="chip">${esc(l.replace(/_/g," "))}</span>`).join("")}</div>
+      <ul class="choose not">${(a.when_not_to_choose||[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
+    </div>`).join("");
+  document.querySelectorAll("[data-archjump]").forEach(el=>el.onclick=e=>{
+    e.preventDefault();
+    document.getElementById("iarch").value = el.getAttribute("data-archjump");
+    istate.arch = document.getElementById("iarch").value;
+    renderImpls();
+    document.getElementById("iq").scrollIntoView({behavior:"smooth",block:"center"});
+  });
+}
+const istate = {q:"", arch:""};
+document.getElementById("iq").oninput = e=>{istate.q=e.target.value.toLowerCase();renderImpls();};
+document.getElementById("iarch").onchange = e=>{istate.arch=e.target.value;renderImpls();};
+document.addEventListener("click", e=>{
+  const t = e.target.closest("[data-taste]");
+  if(!t) return;
+  document.getElementById("iq").value = t.getAttribute("data-taste");
+  istate.q = t.getAttribute("data-taste");
+  renderImpls();
+});
+function renderImpls(){
+  const hits = D.implementations.filter(i=>{
+    if(istate.arch && i.archetype!==istate.arch) return false;
+    if(istate.q){
+      const hay = (i.id+" "+i.description+" "+i.archetype+" "+(i.taste||[]).join(" ")).toLowerCase();
+      if(!hay.includes(istate.q)) return false;
+    }
+    return true;
+  });
+  document.getElementById("icount").textContent = hits.length + " of " + D.implementations.length + " implementations shown";
+  document.getElementById("impls").innerHTML = hits.map(i=>`
+    <div class="card">
+      <span class="badge ok">${esc(i.status)}</span>
+      <h3 style="margin-top:6px"><a href="${esc(i.code_url)}" target="_blank" rel="noopener">${esc(i.id)}</a></h3>
+      <p class="oneline">${esc(i.description)}</p>
+      <div class="notes">archetype: ${esc(i.archetype)}</div>
+      <div class="chips">${(i.taste||[]).map(t=>`<span class="chip" data-taste="${esc(t)}">${esc(t)}</span>`).join("")}</div>
+      <div class="links">
+        <a href="${esc(i.code_url)}" target="_blank" rel="noopener">Source →</a>
+        ${i.proof_url ? `<a href="${esc(i.proof_url)}" target="_blank" rel="noopener">PERF.md benchmark →</a>` : ""}
+      </div>
     </div>`).join("");
 }
 const state = {q:"", layer:""};
@@ -126,7 +255,7 @@ function renderCrates(){
   document.getElementById("crates").innerHTML = hits.map(c=>`
     <div class="card crate">
       <div class="head">
-        <h3><a href="${c.repo}" target="_blank" rel="noopener">${esc(c.crate)}</a></h3>
+        <h3><a href="${esc(c.repo)}" target="_blank" rel="noopener">${esc(c.crate)}</a></h3>
         <span class="badge lay">${esc(c.layer.replace(/_/g," "))}</span>
         <span class="badge mat-${esc(c.maturity)}">${esc(c.maturity)}</span>
         <span class="badge">${esc(c.license)}</span>

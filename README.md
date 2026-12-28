@@ -10,6 +10,8 @@ on top of composable open-source Rust crates. It answers three questions in orde
 3. **How do I start building today?** → 7 archetype blueprints + a Rust project generator (`cli/dbcompose.py`)
 4. **What does a finished one look like?** → runnable reference implementations per archetype × taste (`implementations/`)
 
+**Live explorer & FAQ:** <https://kevincouton.github.io/composable-db-kit/> · **Agent/LLM index:** [`llms.txt`](llms.txt)
+
 ## Why not just use DuckDB / ClickHouse / Postgres?
 
 Because sometimes the differentiation lives in the query layer — a custom data source, a new

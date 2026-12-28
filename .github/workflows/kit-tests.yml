@@ -1,0 +1,71 @@
+name: kit-tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "cli/**"
+      - "catalog/**"
+      - "blueprints/**"
+      - "tests/**"
+      - "tools/**"
+      - "implementations/manifest.json"
+      - "docs/index.html"
+      - "llms.txt"
+      - "scripts/deny-gate.sh"
+      - ".github/workflows/kit-tests.yml"
+  pull_request:
+    paths:
+      - "cli/**"
+      - "catalog/**"
+      - "blueprints/**"
+      - "tests/**"
+      - "tools/**"
+      - "implementations/manifest.json"
+      - "docs/index.html"
+      - "llms.txt"
+      - "scripts/deny-gate.sh"
+      - ".github/workflows/kit-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  kit-tests:
+    name: kit-tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Unit tests (CLI, blueprints, manifest, supply chain)
+        run: python -m unittest discover tests -v
+      - name: Verify site data, llms.txt, and JSON-LD are in sync
+        run: |
+          cp docs/data.json /tmp/data.before.json
+          python3 tools/generate_site.py
+          python3 - <<'EOF'
+          import json, pathlib, re
+
+          before = json.loads(pathlib.Path("/tmp/data.before.json").read_text())
+          after = json.loads(pathlib.Path("docs/data.json").read_text())
+          for key in ("components", "archetypes", "layers", "implementations"):
+              assert before.get(key) == after.get(key), (
+                  f"docs/data.json is stale for {key!r}: run python3 tools/generate_site.py"
+              )
+
+          llms = pathlib.Path("llms.txt").read_text(encoding="utf-8")
+          assert llms == pathlib.Path("docs/llms.txt").read_text(encoding="utf-8"), (
+              "llms.txt and docs/llms.txt differ: run python3 tools/generate_site.py"
+          )
+          assert "Proven Rust reference implementations (15)" in llms
+
+          html = pathlib.Path("docs/index.html").read_text(encoding="utf-8")
+          blocks = re.findall(r'<script type="application/ld\+json">(.*?)</script>', html, re.S)
+          assert len(blocks) >= 2, "expected SoftwareSourceCode + FAQPage JSON-LD in docs/index.html"
+          for block in blocks:
+              parsed = json.loads(block)
+              assert "@context" in parsed and "@type" in parsed
+          print("site data + llms.txt + JSON-LD checks OK")
+          EOF
