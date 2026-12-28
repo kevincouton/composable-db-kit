@@ -35,7 +35,11 @@ class SupplyChainConfigTests(unittest.TestCase):
         for adv_id in ignores:
             self.assertRegex(adv_id, r"^RUSTSEC-\d{4}-\d{4}$")
             idx = next(i for i, l in enumerate(cfg_lines) if f'"{adv_id}"' in l)
-            context = "\n".join(cfg_lines[max(0, idx - 10):idx])
+            start = idx
+            while start > 0 and (cfg_lines[start - 1].lstrip().startswith(("#", '"RUSTSEC-'))
+                                 or not cfg_lines[start - 1].strip()):
+                start -= 1
+            context = "\n".join(cfg_lines[start:idx])
             self.assertIn("#", context, f"{adv_id} lacks justification comment")
             self.assertRegex(context, r"(mitigation|Exposure|mitigat|Exit condition)",
                              f"{adv_id} must state exposure mitigation or exit condition")

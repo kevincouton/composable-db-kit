@@ -61,6 +61,9 @@ ignore = [
   # features) for timestamp formatting and postgres-types TIMESTAMP encoding, and
   # required by DataFusion 46 / Arrow 54-56 timestamp types. Replacement with jiff is
   # an ecosystem-level migration (same ignore precedent as /root/ops services/chat).
+  # Exposure mitigation: used with default-features=false for formatting/encoding
+  # our own timestamps, not parsing untrusted timezone strings via Local. Exit
+  # condition: DataFusion/Arrow migrate timestamp handling off chrono.
   # unmaintained = "workspace" stays active for all other direct dependencies.
   "RUSTSEC-2026-0543",
 ]
