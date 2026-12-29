@@ -1,6 +1,6 @@
 {
   "$schema": "https://composable-db-kit.dev/implementations.schema.json",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Reference implementations and planned variations of the archetypes. Each entry maps to exactly one archetype and a taste/style/need combination.",
   "implementations": [
     {
