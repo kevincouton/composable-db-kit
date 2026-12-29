@@ -23,7 +23,7 @@
 {"@type":"Question","name":"Should I use sqlparser-rs or pg_query for SQL parsing?","acceptedAnswer":{"@type":"Answer","text":"Use sqlparser-rs (the Rust crate sqlparser, sometimes called sqlparser2 in search queries) when you want a pure-Rust parser with dialects (Postgres, MySQL, ClickHouse, Generic) that integrates cleanly with DataFusion's SQL planner. Use pg_query (libpg_query bindings) when you must match PostgreSQL grammar and AST behavior exactly, including obscure Postgres-only syntax and rule semantics."}},
 {"@type":"Question","name":"Which database archetypes in composable-db-kit have proven Rust implementations?","acceptedAnswer":{"@type":"Answer","text":"All seven archetypes have proven Rust implementations (16 proven variants total): lakehouse-sql-node (9 variants), embedded-analytics (2 variants), and distributed-analytics, sql-federation-proxy, hybrid-streaming-db, local-htap, and ai-vector-db (1 variant each). The distributed-analytics proof, ballista-distributed-sql, runs a real multi-process Ballista scheduler and executors cluster and verifies distributed results exactly against local DataFusion."}},
 {"@type":"Question","name":"What interfaces and transports can I expose from a DataFusion database?","acceptedAnswer":{"@type":"Answer","text":"You can expose SQL over Postgres wire protocol via pgwire, Arrow Flight SQL over gRPC/tonic, or HTTP/1.1, HTTP/2, and HTTP/3 over QUIC via axum/quinn returning JSON, Arrow IPC, or Avro payloads. composable-db-kit includes runnable examples and benchmarks comparing transport latency, connection pooling, and threading-pool management."}},
-{"@type":"Question","name":"How do I scaffold and test a starter database with composable-db-kit?","acceptedAnswer":{"@type":"Answer","text":"Run python cli/dbcompose.py diagnose to pick an archetype (or get an honest adopt recommendation), inspect blocks with python cli/dbcompose.py blueprints <archetype>, and generate a Rust project with python cli/dbcompose.py scaffold --archetype <archetype> --name mydb. Reference implementations are gated by cargo fmt, clippy with -D warnings, network-free tests, and cargo-deny supply-chain checks."}}
+{"@type":"Question","name":"How do I scaffold and test a starter database with composable-db-kit?","acceptedAnswer":{"@type":"Answer","text":"Run python cli/dbcompose.py diagnose to pick an archetype (or get an honest adopt recommendation), inspect blocks with python cli/dbcompose.py blueprints <archetype>, and generate a Rust project with python cli/dbcompose.py scaffold --archetype <archetype> --name mydb — or copy a proven reference crate with python cli/dbcompose.py scaffold --from-variant <proven-id> --name mydb (list them with --list-variants). All 16 reference implementations are gated by cargo fmt, clippy with -D warnings, tests, and cargo-deny supply-chain checks."}}
 ]}
 </script>
 <style>
@@ -106,7 +106,7 @@
   <p class="sub">Python 3.9+ for the CLI; Rust toolchain for the generated project and reference variants.</p>
   <div class="quickstart">python cli/dbcompose.py diagnose --access analytics --mutability append-only --gravity object-store --scale tb --interface pgwire
 python cli/dbcompose.py blueprints lakehouse-sql-node
-python cli/dbcompose.py scaffold --archetype lakehouse-sql-node --name mydb &amp;&amp; cd mydb &amp;&amp; cargo build</div>
+python cli/dbcompose.py scaffold --archetype lakehouse-sql-node --name mydb &amp;&amp; cd mydb &amp;&amp; cargo build<br>python cli/dbcompose.py scaffold --from-variant pgwire-sql-endpoint --name my-pgnode --path mypg &amp;&amp; cd mypg &amp;&amp; cargo test</div>
 
   <h2>16 proven Rust reference implementations</h2>
   <p class="sub">Real code in <code>implementations/</code>, each passing rustfmt, clippy <code>-D warnings</code>, network-free tests,
@@ -159,7 +159,7 @@ python cli/dbcompose.py scaffold --archetype lakehouse-sql-node --name mydb &amp
   </details>
   <details>
     <summary>How do I scaffold and test a starter database with composable-db-kit?</summary>
-    <p>Run python cli/dbcompose.py diagnose to pick an archetype (or get an honest adopt recommendation), inspect blocks with python cli/dbcompose.py blueprints &lt;archetype&gt;, and generate a Rust project with python cli/dbcompose.py scaffold --archetype &lt;archetype&gt; --name mydb. Reference implementations are gated by cargo fmt, clippy with -D warnings, network-free tests, and cargo-deny supply-chain checks.</p>
+    <p>Run python cli/dbcompose.py diagnose to pick an archetype (or get an honest adopt recommendation), inspect blocks with python cli/dbcompose.py blueprints &lt;archetype&gt;, and generate a Rust project with python cli/dbcompose.py scaffold --archetype &lt;archetype&gt; --name mydb — or copy a proven reference crate with python cli/dbcompose.py scaffold --from-variant &lt;proven-id&gt; --name mydb (list them with --list-variants). All 16 reference implementations are gated by cargo fmt, clippy with -D warnings, tests, and cargo-deny supply-chain checks.</p>
   </details>
 </main>
 <footer>

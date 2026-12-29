@@ -6,7 +6,7 @@ re-learn DataFusion 46 and parallel-build lessons that already cost hours.
 ## Commands (source of truth)
 
 ```bash
-# Python unit tests (fast, pure Python, 44 tests)
+# Python unit tests (fast, pure Python, 51 tests)
 python3 -m unittest discover tests -v
 
 # Regenerate Pages data + llms.txt after editing catalog/, blueprints/, or implementations/manifest.json
@@ -15,6 +15,9 @@ python3 tools/generate_site.py
 # Regenerate implementations/README.md matrix and root README block after manifest changes
 python3 scripts/render_matrix.py
 python3 scripts/update_root_readme.py   # repo-root path resolved portably
+
+# Scaffold a starter from a proven variant (renamed, Cargo.lock + tests kept, no target/)
+python3 cli/dbcompose.py scaffold --from-variant <proven-id> --name mydb --path /tmp/mydb
 
 # Quality gate for reference Rust crates (fmt, clippy -D warnings, network-free tests)
 bash scripts/quality-gate.sh --all
