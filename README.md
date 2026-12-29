@@ -46,9 +46,13 @@ python cli/dbcompose.py diagnose \
 python cli/dbcompose.py blueprints lakehouse-sql-node
 python cli/dbcompose.py catalog
 
-# 3. Generate a starter Rust project
+# 3a. Generate a minimal generic starter Rust project for an archetype
 python cli/dbcompose.py scaffold --archetype lakehouse-sql-node --name mydb
-cd mydb && cargo build
+
+# 3b. OR bootstrap directly from one of the 16 proven reference crates (renamed, Cargo.lock + tests kept)
+python cli/dbcompose.py scaffold --list-variants
+python cli/dbcompose.py scaffold --from-variant lakehouse-sql-node --name my-proven-db --path mydb
+cd mydb && cargo test
 
 # 4. Run the tests (validates catalog/blueprint integrity + diagnostics + scaffold)
 python -m unittest discover tests -v

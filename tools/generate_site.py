@@ -73,6 +73,7 @@ def build():
         "- `python cli/dbcompose.py diagnose` (interactive or `--access analytics --mutability append-only --gravity object-store --scale tb --interface pgwire`)",
         "- `python cli/dbcompose.py blueprints lakehouse-sql-node` and `python cli/dbcompose.py catalog`",
         "- `python cli/dbcompose.py scaffold --archetype lakehouse-sql-node --name mydb`",
+        "- `python cli/dbcompose.py scaffold --from-variant <proven-id> --name mydb` (or `--list-variants`) to bootstrap a renamed proven crate with its tests and Cargo.lock",
         f"- `python -m unittest discover tests -v` ({test_count} tests)",
         "- `bash scripts/quality-gate.sh --all` and `bash scripts/deny-gate.sh` (cargo-deny 0.19.9 and 0.22.x compatible)",
         "",

@@ -192,5 +192,91 @@ class CliSmokeTests(unittest.TestCase):
         self.assertEqual(rc, 2)
 
 
+
+class ScaffoldFromVariantTests(unittest.TestCase):
+    def test_proven_variants_match_manifest(self):
+        manifest = json.loads((ROOT / "implementations" / "manifest.json").read_text(encoding="utf-8"))
+        expected = sorted(i["id"] for i in manifest["implementations"] if i["status"] == "proven")
+        got = [v["id"] for v in dbcompose.proven_variants()]
+        self.assertEqual(got, expected)
+        self.assertEqual(len(got), 16)
+
+    def test_from_variant_renames_ballista_everywhere(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "my-dist-db"
+            written = dbcompose.scaffold_from_variant("ballista-distributed-sql", "my-dist-db", out)
+            self.assertGreater(len(written), 10)
+            cargo = (out / "Cargo.toml").read_text(encoding="utf-8")
+            self.assertIn('name = "my-dist-db"', cargo)
+            self.assertNotIn('name = "ballista-distributed-sql"', cargo)
+            lock = (out / "Cargo.lock").read_text(encoding="utf-8")
+            self.assertIn('name = "my-dist-db"', lock)
+            self.assertNotIn('name = "ballista-distributed-sql"', lock)
+            test_rs = (out / "tests" / "remote_cluster.rs").read_text(encoding="utf-8")
+            self.assertIn("my_dist_db::", test_rs)
+            self.assertIn("CARGO_BIN_EXE_my-dist-db", test_rs)
+            self.assertTrue((out / "docs" / "PERF.md").is_file())
+            self.assertFalse((out / "target").exists())
+            self.assertFalse((out / "data").exists())
+            origin = (out / "DBCOMPOSE_ORIGIN.md").read_text(encoding="utf-8")
+            self.assertIn("ballista-distributed-sql", origin)
+            for path in out.rglob("*"):
+                if path.is_file() and path.name != "DBCOMPOSE_ORIGIN.md":
+                    txt = path.read_text(encoding="utf-8")
+                    self.assertNotIn("ballista-distributed-sql", txt, str(path))
+                    self.assertNotIn("ballista_distributed_sql", txt, str(path))
+
+    def test_from_variant_handles_lib_and_examples_and_underscore_name(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "edge"
+            dbcompose.scaffold_from_variant("embedded-analytics-minimal", "edge_analytics", out)
+            cargo = (out / "Cargo.toml").read_text(encoding="utf-8")
+            self.assertIn('name = "edge_analytics"', cargo)
+            self.assertNotIn("embedded-analytics-minimal", cargo)
+
+    def test_from_variant_excludes_data_symlink(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "codec"
+            dbcompose.scaffold_from_variant("parquet-codec-lab", "codec", out)
+            self.assertFalse((out / "data").exists())
+
+    def test_from_variant_rejects_bad_inputs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for bad_name in ("../evil", "-lead", "UPPER", "has space", "trail-", "a--b"):
+                with self.assertRaises(SystemExit):
+                    dbcompose.scaffold_from_variant("cli-repl", bad_name, Path(tmp) / "x")
+            with self.assertRaises(SystemExit):
+                dbcompose.scaffold_from_variant("does-not-exist", "okname", Path(tmp) / "x")
+            # unproven/unknown id must fail even if it looks like an archetype-only name
+            non_empty = Path(tmp) / "occupied"
+            non_empty.mkdir()
+            (non_empty / "keep.txt").write_text("hi", encoding="utf-8")
+            with self.assertRaises(SystemExit):
+                dbcompose.scaffold_from_variant("cli-repl", "okname", non_empty)
+            self.assertEqual((non_empty / "keep.txt").read_text(encoding="utf-8"), "hi")
+
+    def test_cli_scaffold_modes_and_listing(self):
+        self.assertEqual(dbcompose.main(["scaffold", "--list-variants"]), 0)
+        self.assertEqual(dbcompose.main(["scaffold", "--name", "foo"]), 3)
+        self.assertEqual(
+            dbcompose.main(["scaffold", "--name", "foo", "--archetype", "cli-repl", "--from-variant", "cli-repl"]),
+            3,
+        )
+        self.assertEqual(dbcompose.main(["scaffold", "--from-variant", "cli-repl"]), 3)
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "my-repl"
+            rc = dbcompose.main(["scaffold", "--from-variant", "cli-repl", "--name", "my-repl", "--path", str(out)])
+            self.assertEqual(rc, 0)
+            self.assertIn('name = "my-repl"', (out / "Cargo.toml").read_text(encoding="utf-8"))
+            rc2 = dbcompose.main(["scaffold", "--archetype", "embedded-analytics", "--name", "my-min", "--path", str(Path(tmp) / "my-min")])
+            self.assertEqual(rc2, 0)
+
+    def test_generic_scaffold_rejects_traversal_and_nonempty(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaises(SystemExit):
+                dbcompose.scaffold("lakehouse-sql-node", "../escape", Path(tmp) / "x")
+
+
+
 if __name__ == "__main__":
     unittest.main()

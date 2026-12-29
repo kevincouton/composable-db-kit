@@ -7,7 +7,8 @@ Commands:
   diagnose     Run the 5-axis problem diagnostic -> recommended archetype (or adopt-first).
   catalog      List the machine-readable component catalog.
   blueprints   List composable database archetypes.
-  scaffold     Generate a starter Rust project for an archetype.
+  scaffold     Generate a starter Rust project (--archetype) or copy a proven
+               reference crate with --from-variant (renamed, Cargo.lock kept).
 
 Exit codes: 0 = built/recommended an archetype, 2 = adopt-first recommendation,
 3 = usage error. (2 is a SUCCESSFUL diagnosis that says "don't build".)
@@ -17,12 +18,15 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
+import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CATALOG_PATH = ROOT / "catalog" / "components.json"
 ARCHETYPES_PATH = ROOT / "blueprints" / "archetypes.json"
+MANIFEST_PATH = ROOT / "implementations" / "manifest.json"
 
 # Crate versions are deliberately conservative majors; verify at crates.io.
 CRATE_VERSIONS = {
@@ -295,6 +299,10 @@ def architecture_md(name: str, arch: dict, catalog: dict) -> str:
 
 
 def scaffold(archetype_id: str, name: str, out: Path) -> list:
+    validate_crate_name(name)
+    out = Path(out)
+    if out.exists() and (not out.is_dir() or any(out.iterdir())):
+        raise SystemExit(f"error: output path '{out}' exists and is not an empty directory")
     archetypes = {x["id"]: x for x in load_archetypes()["archetypes"]}
     if archetype_id not in archetypes:
         raise SystemExit(f"error: unknown archetype '{archetype_id}'. Try: blueprints")
@@ -317,6 +325,140 @@ def scaffold(archetype_id: str, name: str, out: Path) -> list:
     for path, content in files.items():
         path.write_text(content, encoding="utf-8")
     return list(files)
+
+
+def load_manifest() -> dict:
+    return json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
+
+
+PROVEN_EXCLUDE_DIRS = {"target", ".git", "data", "__pycache__"}
+TEXT_SUFFIXES = {
+    ".rs", ".toml", ".md", ".lock", ".json", ".yml", ".yaml",
+    ".py", ".sh", ".sql", ".txt", ".html", ".css", ".js",
+}
+CRATE_NAME_RE = re.compile(r"^[a-z][a-z0-9_-]*$")
+
+
+def validate_crate_name(name: str) -> None:
+    if (
+        not isinstance(name, str)
+        or not CRATE_NAME_RE.fullmatch(name)
+        or name.endswith(("-", "_"))
+        or "--" in name
+        or "__" in name
+    ):
+        raise SystemExit(
+            f"error: invalid crate name {name!r} — use lowercase letters, digits, '-' or '_' "
+            "(must start with a letter, no trailing or doubled separators)"
+        )
+
+
+def proven_variants() -> list:
+    """Return proven reference implementations from implementations/manifest.json, sorted by id."""
+    manifest = load_manifest()
+    proven = [i for i in manifest["implementations"] if i.get("status") == "proven"]
+    return sorted(proven, key=lambda i: i["id"])
+
+
+def _package_name_from_cargo_toml(cargo_text: str) -> str:
+    if "[package]" not in cargo_text:
+        raise SystemExit("error: source Cargo.toml has no [package] section")
+    pkg_block = cargo_text.split("[package]", 1)[1].split("\n[", 1)[0]
+    m = re.search(r'^name\s*=\s*"([^"]+)"', pkg_block, re.M)
+    if not m:
+        raise SystemExit("error: could not find package name in source Cargo.toml")
+    return m.group(1)
+
+
+def _kit_short_commit() -> str:
+    try:
+        proc = subprocess.run(
+            ["git", "-C", str(ROOT), "rev-parse", "--short", "HEAD"],
+            capture_output=True, text=True, timeout=5, check=False,
+        )
+        if proc.returncode == 0:
+            return proc.stdout.strip()
+    except Exception:
+        pass
+    return "unknown"
+
+
+def scaffold_from_variant(variant_id: str, name: str, out: Path) -> list:
+    """Bootstrap a new crate by copying a proven reference crate and renaming it.
+
+    Copies source, tests, examples, benches, docs, and Cargo.lock (preserving exact
+    dependency pins) while excluding target/, data/, and symlinks. Renames the
+    package, lib crate identifier, and binary references consistently.
+    """
+    validate_crate_name(name)
+    out = Path(out)
+    if out.exists() and (not out.is_dir() or any(out.iterdir())):
+        raise SystemExit(f"error: output path '{out}' exists and is not an empty directory")
+
+    variants = {v["id"]: v for v in proven_variants()}
+    if variant_id not in variants:
+        raise SystemExit(
+            f"error: unknown proven variant '{variant_id}'. "
+            f"Run 'python cli/dbcompose.py scaffold --list-variants' to see all {len(variants)}."
+        )
+    entry = variants[variant_id]
+    manifest = load_manifest()
+
+    impl_root = (ROOT / "implementations").resolve()
+    src_dir = (ROOT / entry["dir"]).resolve()
+    if not src_dir.is_relative_to(impl_root) or not (src_dir / "Cargo.toml").is_file():
+        raise SystemExit(f"error: variant '{variant_id}' has no standalone crate at {entry['dir']}")
+
+    old_name = _package_name_from_cargo_toml(src_dir.joinpath("Cargo.toml").read_text(encoding="utf-8"))
+    old_snake = old_name.replace("-", "_")
+    new_snake = name.replace("-", "_")
+
+    sources = []
+    for p in sorted(src_dir.rglob("*")):
+        rel = p.relative_to(src_dir)
+        if any(part in PROVEN_EXCLUDE_DIRS for part in rel.parts):
+            continue
+        if p.is_symlink() or not p.is_file():
+            continue
+        if p.name.endswith(".manifest.fragment.json"):
+            continue
+        sources.append((rel, p))
+
+    written = []
+    for rel, p in sources:
+        dest = out / rel
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        raw = p.read_bytes()
+        if rel.suffix.lower() in TEXT_SUFFIXES or p.name in {"Cargo.toml", "Cargo.lock", ".gitignore"}:
+            try:
+                text = raw.decode("utf-8")
+            except UnicodeDecodeError:
+                dest.write_bytes(raw)
+            else:
+                text = text.replace(old_snake, new_snake).replace(old_name, name)
+                dest.write_text(text, encoding="utf-8")
+        else:
+            dest.write_bytes(raw)
+        written.append(dest)
+
+    origin_md = (
+        f"# Scaffolded from `{old_name}` (`{variant_id}`)\n\n"
+        f"- **Source variant**: `{variant_id}` (archetype `{entry['archetype']}`)\n"
+        f"- **Taste**: {', '.join(entry.get('taste', [])) or 'n/a'}\n"
+        f"- **Description**: {entry.get('description', '')}\n"
+        f"- **Kit version / commit**: manifest `{manifest.get('version', 'unknown')}`, git `{_kit_short_commit()}`\n"
+        f"- **Kit repo**: https://github.com/kevincouton/composable-db-kit\n\n"
+        "## Important notes\n\n"
+        "- Renamed crate from `" + old_name + "` to `" + name + "` (lib ident `" + new_snake + "`), keeping `Cargo.lock` pins intact.\n"
+        "- `docs/PERF.md` and `docs/bench-results-*.json` (if present) are the **original reference crate's** "
+        "measurements from before renaming/customizing — re-run benchmarks on your modified code before citing numbers.\n"
+        "- `target/` and generated `data/` directories were intentionally not copied; tests generate their own fixtures.\n"
+        f"- Run `cargo test` and `cargo run` (or check `README.md` / `--help`) to start.\n"
+    )
+    origin_path = out / "DBCOMPOSE_ORIGIN.md"
+    origin_path.write_text(origin_md, encoding="utf-8")
+    written.append(origin_path)
+    return sorted(written)
 
 
 # ---------------------------------------------------------------- CLI
@@ -384,12 +526,28 @@ def cmd_blueprints(args) -> int:
 
 
 def cmd_scaffold(args) -> int:
+    if args.list_variants:
+        for v in proven_variants():
+            tastes = ", ".join(v.get("taste", [])[:4])
+            print(f"  {v['id']:30} {v['archetype']:24} [{tastes}]")
+            print(f"     {v.get('description', '')[:110]}")
+        return 0
+    modes = [bool(args.archetype), bool(args.from_variant)]
+    if sum(modes) != 1:
+        print("error: scaffold requires exactly one of --archetype or --from-variant (or --list-variants)", file=sys.stderr)
+        return 3
+    if not args.name:
+        print("error: scaffold requires --name <crate-name>", file=sys.stderr)
+        return 3
     out = Path(args.path) if args.path else Path(args.name)
-    written = scaffold(args.archetype, args.name, out)
-    print(f"scaffolded '{args.name}' ({args.archetype}):")
-    for p in written:
-        print(f"  {p}")
-    print("\ncd into it, then: cargo build")
+    if args.from_variant:
+        written = scaffold_from_variant(args.from_variant, args.name, out)
+        origin = args.from_variant
+    else:
+        written = scaffold(args.archetype, args.name, out)
+        origin = args.archetype
+    print(f"scaffolded '{args.name}' from '{origin}' -> {out} ({len(written)} files)")
+    print(f"\nNext: cd {out} && cargo test")
     return 0
 
 
@@ -417,9 +575,11 @@ def main(argv=None) -> int:
     b.add_argument("--json", action="store_true")
     b.set_defaults(func=cmd_blueprints)
 
-    s = sub.add_parser("scaffold", help="generate starter Rust project")
-    s.add_argument("--archetype", required=True)
-    s.add_argument("--name", required=True)
+    s = sub.add_parser("scaffold", help="generate starter project or copy a proven variant")
+    s.add_argument("--archetype", help="archetype id for the minimal generic starter template")
+    s.add_argument("--from-variant", help="proven implementation id to copy and rename (keeps Cargo.lock + tests)")
+    s.add_argument("--list-variants", action="store_true", help="list proven variants usable with --from-variant")
+    s.add_argument("--name", help="new Cargo package name (default for output directory)")
     s.add_argument("--path", help="output directory (default: ./<name>)")
     s.set_defaults(func=cmd_scaffold)
 
