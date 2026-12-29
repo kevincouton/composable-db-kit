@@ -6,7 +6,7 @@ re-learn DataFusion 46 and parallel-build lessons that already cost hours.
 ## Commands (source of truth)
 
 ```bash
-# Python unit tests (fast, pure Python, 39 tests)
+# Python unit tests (fast, pure Python, 44 tests)
 python3 -m unittest discover tests -v
 
 # Regenerate Pages data + llms.txt after editing catalog/, blueprints/, or implementations/manifest.json
@@ -14,7 +14,7 @@ python3 tools/generate_site.py
 
 # Regenerate implementations/README.md matrix and root README block after manifest changes
 python3 scripts/render_matrix.py
-python3 scripts/update_root_readme.py   # note: path constant ROOT points to /root/composable-db-kit on myserver
+python3 scripts/update_root_readme.py   # repo-root path resolved portably
 
 # Quality gate for reference Rust crates (fmt, clippy -D warnings, network-free tests)
 bash scripts/quality-gate.sh --all
@@ -58,11 +58,20 @@ bash scripts/deny-gate.sh --offline    # reuse cached RustSec DB, no network fet
    with `PreSampledTracer` trait errors. After any otel bump, run
    `cargo check --all-targets --features otel` (CI and `quality-gate.sh` now check `--all-features`).
 
+9. **CI Python is 3.11 while myserver Python is newer.** Never use Python 3.12+ f-string syntax
+   (PEP 701 nested same-quote strings or backslashes inside `{...}`) in `tools/` or `scripts/`:
+   it passes locally and fails `kit-tests` with a `SyntaxError`. Validate with
+   `ast.parse(path.read_text(), feature_version=(3, 11))` before pushing.
+10. **Ballista 46 distributed gotchas** (details in `implementations/ballista-distributed-sql/README.md`
+    and `docs/lessons-learned-from-the-build.md`): default `PullStaged` policy means executors do NOT log
+    `Executor registration succeed`; multi-column `GROUP BY` plan serialization needs `thread_stack_size(32 MiB)`
+    on tokio worker threads; `RecordBatch::slice(offset, length)` takes length, not end index.
+
 ## CI & toolchain conventions
 
 - Rust CI (`.github/workflows/implementations.yml`) pins `toolchain: "1.100.1"` to match `myserver`'s
   rustfmt/clippy output bit-for-bit, runs `fmt`, `clippy --all-targets -- -D warnings`, `cargo check --all-targets --all-features`, and `cargo test`
-  in a 15-crate matrix (`CARGO_BUILD_JOBS: 4`, ~6 min wall time), plus a `deny` job pinned to `cargo-deny@0.19.9`.
+  in a 16-crate matrix (`CARGO_BUILD_JOBS: 4`), plus a `deny` job pinned to `cargo-deny@0.19.9`.
 - Dependabot (`.github/dependabot.yml`): scheduled version-update PRs are **off** (`open-pull-requests-limit: 0`)
   so DataFusion 46 / Arrow 54 pins are not churned. Security-fix PRs remain enabled; close non-security
   bumps that cross the pinned stack and prefer minimum-version patches.
